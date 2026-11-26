@@ -57,6 +57,9 @@ docker run --name keycloak-run -v kc_data:/opt/keycloak/data -v ./kc_backups:/kc
 docker run --user 1000:$(id -g) --name keycloak-export -v kc_data:/opt/keycloak/data -v ./kc_backups:/kc_backups -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.6.0 export --dir /kc_backups
 
 ==best_practice
+try not to leak tokens via web libraries
+https://github.com/mauriciovigolo/keycloak-angular/issues/627 "Bug: ShouldAddToken is adding bearer token to every url"
+
 browser based login
 resource "keycloak_openid_client" "client" {
   realm_id  = data.keycloak_realm.realm_name.id
@@ -103,6 +106,9 @@ and neither is there a good default.
   - see also https://content-security-policy.com/
     and https://security.stackexchange.com/questions/249237/when-is-content-security-policy-csp-not-appropriate
     and https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
+
+https://gitlab.com/openid/conformance-suite
+FAPI is most interesting due to their crypto, but has quite some overhead
 
 Verify config and testing
 ```sh

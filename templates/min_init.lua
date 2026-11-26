@@ -58,6 +58,7 @@ local plugins = {
 }
 -- add any other plugins here
 require('lazy').setup(plugins, {
+  ---@diagnostic disable-next-line: param-type-mismatch
   root = root .. '/plugins',
 })
 

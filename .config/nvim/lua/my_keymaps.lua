@@ -50,7 +50,7 @@ local opts = {} -- default opts
 --  idea figure out where to put fuzzy finding mappings (e.g. files, buffers, helptags etc)
 --  ;       running things: jkluio register content, 1-6?, r renew,
 --    * enter, repeat, lineUnderCursorLogAndSendToShell, C-c, jump to bottom, prev|next prompt
---  \       find and replace helpers TODO
+--  \       find and replace helpers idea
 --  _       backwards jump
 --  -       forwards jump (multiple)
 --  note conflicting keybinding: YSurround yS, ys
@@ -106,20 +106,20 @@ if vim.version().minor >= 13 then
   -- 2. It uses the new cursor position as the starting point and dynamically calculates the [ and ] marks based on the original selection's length.
 
   vim.keymap.set('x', '<', function()
-    vim.o.operatorfunc = function() ut.textSelectionShift('left', 'saturation') end
+    vim.opt.operatorfunc = function() ut.textSelectionShift('left', 'saturation') end
     return 'g@'
   end, { expr = true, desc = 'saturation shift left' })
   vim.keymap.set('x', '>', function()
-    vim.o.operatorfunc = function() ut.textSelectionShift('right', 'saturation') end
+    vim.opt.operatorfunc = function() ut.textSelectionShift('right', 'saturation') end
     return 'g@'
   end, { expr = true, desc = 'saturation shift right' })
 
   vim.keymap.set('x', '<leader><', function()
-    vim.o.operatorfunc = function() ut.textSelectionShift('left', 'wraparound') end
+    vim.opt.operatorfunc = function() ut.textSelectionShift('left', 'wraparound') end
     return 'g@'
   end, { expr = true, desc = 'wraparound shift left' })
   vim.keymap.set('x', '<leader>>', function()
-    vim.o.operatorfunc = function() ut.textSelectionShift('right', 'wraparound') end
+    vim.opt.operatorfunc = function() ut.textSelectionShift('right', 'wraparound') end
     return 'g@'
   end, { expr = true, desc = 'wraparound shift right' })
 end
@@ -156,15 +156,15 @@ map('n', '*', [[m`:keepjumps normal! *``<CR>]], opts) -- word boundary search, n
 map('n', 'g*', [[m`:keepjumps normal! g*``<CR>]], opts) -- no word boundary search no autojump
 --map('n', '/', [[:setl hls | let @/ = input('/')<CR>]], opts) -- no incsearch on typing
 -- Note: * and # also work, but they autojump to next search result
--- TODO line search must also work for V selection, not only for 0vE//
--- TODO implement block search
+-- idea line search must also work for V selection, not only for 0vE//
+-- idea implement block search
 map('v', '//', [[y/\V<C-R>=escape(@",'/\')<CR><CR>]], opts) -- search selected region on current line
 -- 1. cgn to cut global next or something
 -- 2. /pattern/e
 -- 3. /pattern\zsworld
 -- during selection: press o or O
 
--- TODO search without regex patterns
+-- idea search without regex patterns
 --call search('\V' . escape(string, '\'))
 --com! -nargs=1 Search :let @/='\V'.escape(<q-args>, '\\')| normal! n
 -- https://vi.stackexchange.com/questions/17465/how-to-search-literally-without-any-regex-pattern
@@ -213,7 +213,7 @@ map('n', '<leader>D', '"_D', opts) -- delete into blackhole register
 --map('n', '<leader>p', [[v$P]], opts) -- keep pasting over the same thing (until before EOL), also joins next line
 -- overwrite line at cursor start with text from register
 
--- TODO if register contains newlines at end, strip them
+-- idea if register contains newlines at end, strip them
 map('n', '<leader>p', [[<cmd>lua require("my_utils").pasteOverwriteFromRegister('+', true)<CR>]], opts)
 map('n', '<leader>P', [[<cmd>lua require("my_utils").pasteOverwriteFromRegister('+', false)<CR>]], opts)
 map('n', '<C-p>', 'p`[', opts) -- ] paste without cursor movement
@@ -525,6 +525,7 @@ map('n', '\\st', [[/@.*@.*:<CR>]], opts) -- shell navigation: search terminal (f
 -- C-] to go to tag definition, C-t to jump back
 -- :ts/:tselect definitions for last tag
 -- Unfortunately neovim has no vim.fn.tag binding
+-- https://github.com/netmute/ctags-lsp
 map('n', '<leader>ta', '<cmd>execute "tag " .. expand("<cword>")<CR>', opts)
 
 --==coq autocompleter
@@ -591,6 +592,8 @@ map('n', '_', '<Plug>(leap-backward)', {}) -- _> inverse forward
 map('n', '<leader>-', '<Plug>(leap-cross-window)', {}) -- search and go across the windows
 
 --==diff
+--- for retrospective view, see :CPl for diffview-plus.nvim usage
+--- for interactive merges see here
 ---1. manually (ie python code with too many conflicts)
 ---:e filetoshowthediffs
 ---1.1. diffthis firstfile
@@ -680,47 +683,47 @@ end
 --     or provide the cwd to use for the other neovim instance.
 
 --====my_buf
-local has_buf, buf = pcall(require, 'my_buf')
-if has_buf then
-  -- local keys = { 'u', 'i', 'o', 'j', 'k', 'l' }
-  -- for _, k in ipairs(keys) do
-  --   vim.keymap.set('n', '<leader>' .. k, function() buf.jump_to_slot(k, 'file') end)
-  --   vim.keymap.set('n', '<leader>m' .. k, function() buf.save_to_slot(k, 'file') end)
-  --   -- vim.keymap.set('n', '<leader>mc' .. k, function() buf.save_to_slot(k, 'term') end)
-  --   -- vim.keymap.set('n', '<leader>c' .. k, function() buf.jump_to_slot(k, 'term') end)
-  -- end
-  -- vim.keymap.set('n', '<leader>sl', buf.list_slots)
-end
+-- local has_buf, _buf = pcall(require, 'my_buf')
+-- if has_buf then
+--   -- local keys = { 'u', 'i', 'o', 'j', 'k', 'l' }
+--   -- for _, k in ipairs(keys) do
+--   --   vim.keymap.set('n', '<leader>' .. k, function() buf.jump_to_slot(k, 'file') end)
+--   --   vim.keymap.set('n', '<leader>m' .. k, function() buf.save_to_slot(k, 'file') end)
+--   --   -- vim.keymap.set('n', '<leader>mc' .. k, function() buf.save_to_slot(k, 'term') end)
+--   --   -- vim.keymap.set('n', '<leader>c' .. k, function() buf.jump_to_slot(k, 'term') end)
+--   -- end
+--   -- vim.keymap.set('n', '<leader>sl', buf.list_slots)
+-- end
 
 --====harpoon
 -- idea copy last command into named/unnamed register
 -- removing via quick menu is simpler
-map('n', '<leader>mv', [[<cmd>lua require("harpoon.ui").toggle_quick_menu()<CR>]], opts) -- mv for move to overview
-map('n', '<leader>mm', [[<cmd>lua require("harpoon.mark").add_file()<CR>]], opts) -- mm means fast adding files to belly
-map('n', '<leader>mc', [[<cmd>lua require("harpoon.mark").clear_all()<CR>]], opts) -- mc means fast puking away files
+--   map('n', '<leader>mv', [[<cmd>lua require("harpoon.ui").toggle_quick_menu()<CR>]], opts) -- mv for move to overview
+--   map('n', '<leader>mm', [[<cmd>lua require("harpoon.mark").add_file()<CR>]], opts) -- mm means fast adding files to belly
+--   map('n', '<leader>mc', [[<cmd>lua require("harpoon.mark").clear_all()<CR>]], opts) -- mc means fast puking away files
 --map('nt', '<leader>ex', '<cmd>e .<CR>', opts) -- open dir of current buffer instead of cwd
 -- map('t', '<leader>ex', '<cmd>e .<CR>', opts) -- open dir of current buffer instead of cwd
 
 -- buffer navigation
 -- NOTE: terminal used as nav_file breaks after quit and navigating to it: https://github.com/ThePrimeagen/harpoon/issues/140
-map('n', '<leader>j', [[<cmd>lua require("harpoon.ui").nav_file(1)<CR>]], opts) -- bare means fast navigate
-map('n', '<leader>k', [[<cmd>lua require("harpoon.ui").nav_file(2)<CR>]], opts)
-map('n', '<leader>l', [[<cmd>lua require("harpoon.ui").nav_file(3)<CR>]], opts)
-map('n', '<leader>u', [[<cmd>lua require("harpoon.ui").nav_file(4)<CR>]], opts)
-map('n', '<leader>i', [[<cmd>lua require("harpoon.ui").nav_file(5)<CR>]], opts)
-map('n', '<leader>o', [[<cmd>lua require("harpoon.ui").nav_file(6)<CR>]], opts)
-map('n', '<leader>mj', [[<cmd>lua require("harpoon.mark").set_current_at(1)<CR>]], opts) --m means make to 1
-map('n', '<leader>mk', [[<cmd>lua require("harpoon.mark").set_current_at(2)<CR>]], opts)
-map('n', '<leader>ml', [[<cmd>lua require("harpoon.mark").set_current_at(3)<CR>]], opts)
-map('n', '<leader>mu', [[<cmd>lua require("harpoon.mark").set_current_at(4)<CR>]], opts)
-map('n', '<leader>mi', [[<cmd>lua require("harpoon.mark").set_current_at(5)<CR>]], opts)
-map('n', '<leader>mo', [[<cmd>lua require("harpoon.mark").set_current_at(6)<CR>]], opts)
-map('n', '<leader>cj', [[<cmd>lua require("harpoon.term").gotoTerminal(1)<CR>]], opts) -- c means goto control terminal
-map('n', '<leader>ck', [[<cmd>lua require("harpoon.term").gotoTerminal(2)<CR>]], opts)
-map('n', '<leader>cl', [[<cmd>lua require("harpoon.term").gotoTerminal(3)<CR>]], opts)
-map('n', '<leader>cu', [[<cmd>lua require("harpoon.term").gotoTerminal(4)<CR>]], opts)
-map('n', '<leader>ci', [[<cmd>lua require("harpoon.term").gotoTerminal(5)<CR>]], opts)
-map('n', '<leader>co', [[<cmd>lua require("harpoon.term").gotoTerminal(6)<CR>]], opts)
+--   map('n', '<leader>j', [[<cmd>lua require("harpoon.ui").nav_file(1)<CR>]], opts) -- bare means fast navigate
+--   map('n', '<leader>k', [[<cmd>lua require("harpoon.ui").nav_file(2)<CR>]], opts)
+--   map('n', '<leader>l', [[<cmd>lua require("harpoon.ui").nav_file(3)<CR>]], opts)
+--   map('n', '<leader>u', [[<cmd>lua require("harpoon.ui").nav_file(4)<CR>]], opts)
+--   map('n', '<leader>i', [[<cmd>lua require("harpoon.ui").nav_file(5)<CR>]], opts)
+--   map('n', '<leader>o', [[<cmd>lua require("harpoon.ui").nav_file(6)<CR>]], opts)
+--   map('n', '<leader>mj', [[<cmd>lua require("harpoon.mark").set_current_at(1)<CR>]], opts) --m means make to 1
+--   map('n', '<leader>mk', [[<cmd>lua require("harpoon.mark").set_current_at(2)<CR>]], opts)
+--   map('n', '<leader>ml', [[<cmd>lua require("harpoon.mark").set_current_at(3)<CR>]], opts)
+--   map('n', '<leader>mu', [[<cmd>lua require("harpoon.mark").set_current_at(4)<CR>]], opts)
+--   map('n', '<leader>mi', [[<cmd>lua require("harpoon.mark").set_current_at(5)<CR>]], opts)
+--   map('n', '<leader>mo', [[<cmd>lua require("harpoon.mark").set_current_at(6)<CR>]], opts)
+--   map('n', '<leader>cj', [[<cmd>lua require("harpoon.term").gotoTerminal(1)<CR>]], opts) -- c means goto control terminal
+--   map('n', '<leader>ck', [[<cmd>lua require("harpoon.term").gotoTerminal(2)<CR>]], opts)
+--   map('n', '<leader>cl', [[<cmd>lua require("harpoon.term").gotoTerminal(3)<CR>]], opts)
+--   map('n', '<leader>cu', [[<cmd>lua require("harpoon.term").gotoTerminal(4)<CR>]], opts)
+--   map('n', '<leader>ci', [[<cmd>lua require("harpoon.term").gotoTerminal(5)<CR>]], opts)
+--   map('n', '<leader>co', [[<cmd>lua require("harpoon.term").gotoTerminal(6)<CR>]], opts)
 
 -- send G to shell window/buffer to jump to bottom
 -- idea: persistent shell buffer rollback
@@ -783,23 +786,24 @@ map('n', '<leader>co', [[<cmd>lua require("harpoon.term").gotoTerminal(6)<CR>]],
 -- map('nt', '<C-x>j', [[<cmd> lua print("not broken!")<CR>]], opts)
 
 -- r repeat last command
-if vim.fn.has 'win32' == 1 then
-  map('n', ';rj', [[<cmd>lua require("harpoon.term").sendCommand(1, "r\r")<CR>]], opts) -- r for repeat
-  map('n', ';rk', [[<cmd>lua require("harpoon.term").sendCommand(2, "r\r")<CR>]], opts) -- alias for Invoke-History
-  map('n', ';rl', [[<cmd>lua require("harpoon.term").sendCommand(3, "r\r")<CR>]], opts)
-  map('n', ';ru', [[<cmd>lua require("harpoon.term").sendCommand(4, "r\r")<CR>]], opts)
-  map('n', ';ri', [[<cmd>lua require("harpoon.term").sendCommand(5, "r\r")<CR>]], opts)
-  map('n', ';ro', [[<cmd>lua require("harpoon.term").sendCommand(6, "r\r")<CR>]], opts)
-  -- SHENNANIGAN: keys != characters and platforms use different key encodings, so \<Up> might not work
-  -- "Up key may produce different sequences based on your $TERM value, shell, and system-global key remappings."
-else
-  map('n', ';rj', [[<cmd>lua require("harpoon.term").sendCommand(1, "!!\n")<CR>]], opts) -- r for repeat
-  map('n', ';rk', [[<cmd>lua require("harpoon.term").sendCommand(2, "!!\n")<CR>]], opts)
-  map('n', ';rl', [[<cmd>lua require("harpoon.term").sendCommand(3, "!!\n")<CR>]], opts)
-  map('n', ';ru', [[<cmd>lua require("harpoon.term").sendCommand(4, "!!\n")<CR>]], opts)
-  map('n', ';ri', [[<cmd>lua require("harpoon.term").sendCommand(5, "!!\n")<CR>]], opts)
-  map('n', ';ro', [[<cmd>lua require("harpoon.term").sendCommand(6, "!!\n")<CR>]], opts)
-end
+-- TODO implement
+-- if vim.fn.has 'win32' == 1 then
+--   map('n', ';rj', [[<cmd>lua require("harpoon.term").sendCommand(1, "r\r")<CR>]], opts) -- r for repeat
+--   map('n', ';rk', [[<cmd>lua require("harpoon.term").sendCommand(2, "r\r")<CR>]], opts) -- alias for Invoke-History
+--   map('n', ';rl', [[<cmd>lua require("harpoon.term").sendCommand(3, "r\r")<CR>]], opts)
+--   map('n', ';ru', [[<cmd>lua require("harpoon.term").sendCommand(4, "r\r")<CR>]], opts)
+--   map('n', ';ri', [[<cmd>lua require("harpoon.term").sendCommand(5, "r\r")<CR>]], opts)
+--   map('n', ';ro', [[<cmd>lua require("harpoon.term").sendCommand(6, "r\r")<CR>]], opts)
+--   -- SHENNANIGAN: keys != characters and platforms use different key encodings, so \<Up> might not work
+--   -- "Up key may produce different sequences based on your $TERM value, shell, and system-global key remappings."
+-- else
+--   map('n', ';rj', [[<cmd>lua require("harpoon.term").sendCommand(1, "!!\n")<CR>]], opts) -- r for repeat
+--   map('n', ';rk', [[<cmd>lua require("harpoon.term").sendCommand(2, "!!\n")<CR>]], opts)
+--   map('n', ';rl', [[<cmd>lua require("harpoon.term").sendCommand(3, "!!\n")<CR>]], opts)
+--   map('n', ';ru', [[<cmd>lua require("harpoon.term").sendCommand(4, "!!\n")<CR>]], opts)
+--   map('n', ';ri', [[<cmd>lua require("harpoon.term").sendCommand(5, "!!\n")<CR>]], opts)
+--   map('n', ';ro', [[<cmd>lua require("harpoon.term").sendCommand(6, "!!\n")<CR>]], opts)
+-- end
 
 -- send line under cursor as command to harpoon terminal
 -- n means no log cursor content exec it

@@ -3,6 +3,7 @@ if not ok_hydra then
   vim.notify('hydra not installed...', vim.log.levels.ERROR)
   return
 end
+---@cast Hydra fun(config: table): table
 
 --local cmd = require('hydra.keymap-util').cmd
 --local pcmd = require('hydra.keymap-util').pcmd
@@ -76,8 +77,6 @@ M.window_hdyra = Hydra {
 -- })
 
 --====
---TODO https://github.com/nvimtools/hydra.nvim/issues/49
-
 -- -- (◄,▼,▲,►) in utf16: (0x25C4,0x25BC,0x25B2,0x25BA)
 -- local venn_hint_utf = [[
 --  Arrow^^^^^^  Select region with <C-v>^^^^^^

@@ -151,7 +151,7 @@ end)
 --           print("can not validate, operation " .. tst)
 --         else
 --           require("overseer").run_action(task, 'restart')
---           -- TODO wait for finishing in background to compare
+--           -- idea wait for finishing in background to compare
 --           -- => schedule comparison, which schedules itself back
 --         end
 --       end

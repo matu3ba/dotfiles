@@ -19,3 +19,5 @@ kubectl delete namespace argocd
 kubectl get namespace argocd -o json | jq '.spec.finalizers = []' | kubectl replace --raw "/api/v1/namespaces/argocd/finalize" -f -
 }<
 
+endpoint description /swagger-ui
+https://argocd.subdomain.domain.com/swagger-ui#tag/AccountService/operation/AccountService_ListAccounts

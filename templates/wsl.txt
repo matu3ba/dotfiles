@@ -18,28 +18,24 @@ local: cat /etc/wsl.conf
 
 ====wslconfig
 > cat $env:UserProfile\.wslconfig
-======WSL_2.9.9.0
+======WSL_3.0.1.0
 [wsl2]
 memory=8GB                       # Limit memory allocation so WSL doesn't starve the host
 guiApplications=false            # Disable GUI if not strictly required to save overhead
-networkingMode=mirrored          # Mirrors Windows network stack (fixes VPN/Proxy container bugs)
+networkingMode=mirrored          # Mirrors Windows network stack (fixes VPN/Proxy container bugs/kind, breaks windows host access to containers)
 vmIdleTimeout=120000             # Auto-suspend idle VM (reduces I/O load)
-pageReporting=true               # Return unused pages to Windows
 kernelCommandLine=swapaccount=1  # Safer swap handling
 [experimental]
 autoMemoryReclaim=gradual     # Automatically drops cached RAM to prevent freezes
 sparseVhd=true                # Shrink .vhdx when you free space
 
-======WSL_2.7.x
-[wsl2]
-memory=8GB                  # Limit memory allocation so WSL doesn't starve the host
-guiApplications=false       # Disable GUI if not strictly required to save overhead
-# default: nat (fallback to virtioproxy)
-networkingMode=mirrored     # Mirrors Windows network stack (fixes VPN/Proxy container bugs)
-autoMemoryReclaim=gradual   # Automatically drops cached RAM to prevent freezes
+# problem: containers in WSL not accessible from windows host
+# workaround: use networkingMode bridge instead of mirrored (needs wsl restart)
+# annoyance: breaks private image registry access from kind
 
 ======WSL_any
 * empty wslconfig should work without nix/nixos on ubuntu
+  - except for VPN/Proxy container bugs/kind
 
 ======networkingMode
 | networkingMode | Core Behavior                  | Primary Benefit                  | Biggest Drawback                   |

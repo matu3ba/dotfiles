@@ -1,6 +1,7 @@
 ==iam
 ==browser_storage
 ==CSP
+==standards
 
 youtube alternative: https://rumble.com/
 
@@ -184,6 +185,7 @@ Yes, absolutely. Use OAuth 2.0 Authorization Code Flow + PKCE (no cookies needed
 Key guides
     Official Keycloak docs: https://www.keycloak.org/securing-apps/javascript-adapter keycloak
     Angular-specific: https://skycloak.io/blog/guiding-you-on-how-to-integrate-keycloak-with-angular/ skycloak
+    * lots of bad practices here
     PKCE setup guide: https://skycloak.io/blog/keycloak-how-to-create-a-pkce-authorization-flow-client/ skycloak
 Core concepts
     Public client (no secret stored in browser) + PKCE handshake replaces client secret
@@ -195,6 +197,13 @@ Libraries
     keycloak-js + keycloak-angular for Angular
     Or raw keycloak-js for vanilla JS/TS
 Edge case: Silent SSO (check-sso) breaks on modern browsers blocking third-party cookies—disable checkLoginIframe or use onLoad: 'login-required' if needed
+
+Better angular-specific maintained and certified alternative that does stateful handling: angular-auth-oidc-client
+Better non-angular-specific maintained certified alternative without stateful components: oauth4webapi
+
+tldr; on why no oidc clients can be generated
+1 missing specification thoroughness prevents fuzzing and proper testing of existing implementations.
+2 coordination problem and coordination incentives  with result of no configuration at scale prevent scalabiltiy/generation of client code.
 
 BFF pattern https://skycloak.io/blog/keycloak-backend-for-frontend-bff-pattern/
 * essentially middleware doing session tracking for secrets etc
@@ -253,3 +262,11 @@ web security fix via object capability model
 See also https://content-security-policy.com/
 and https://security.stackexchange.com/questions/249237/when-is-content-security-policy-csp-not-appropriate
 and https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
+
+==standards
+https://html.spec.whatwg.org
+https://fetch.spec.whatwg.org/
+https://www.w3.org/TR/secure-contexts/
+https://w3c.github.io/webappsec-csp/
+oauth https://datatracker.ietf.org/doc/html/rfc6749
+JWT https://datatracker.ietf.org/doc/html/rfc9068

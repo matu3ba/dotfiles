@@ -1,3 +1,271 @@
 jmap looks promising to accelerate mail
 
 http://www.kroah.com/log/blog/2019/08/14/patch-workflow-with-mutt-2019/
+
+=new_outlook_ui export calendar
+file > Save calendar
+pip install icalendar recurring-ical-events python-dateutil
+
+=filter_month.py
+import datetime, sys
+from icalendar import Calendar, Event
+import recurring_ical_events
+with open(sys.argv[1], "rb") as f:
+    cal = Calendar.from_ical(f.read())
+start = datetime.date.today()
+end = start + datetime.timedelta(days=30)
+out = Calendar()
+out.add("prodid", "-//WorkSync//EN")
+out.add("version", "2.0")
+for ev in recurring_ical_events.of(cal).between(start, end):
+    new_ev = Event()
+    for k, v in ev.items():
+        if k not in ("RRULE", "RDATE", "EXDATE"):
+            new_ev.add(k, v)
+    out.add_component(new_ev)
+with open("work-month.ics", "wb") as f:
+    f.write(out.to_ical())
+---
+curl -sL "YOUR_OUTLOOK_ICS_URL" -o raw.ics && python3 filter_month.py raw.ics
+python3 filter_month.py ~/Downloads/calendar.ics
+
+=caldav push and phone sync
+create work calendar and copy caldav url
+create app pw via settings > security > app pw
+DAVx^5
+https://kb.mailbox.org/de/privat/adressbuch-und-kalender/caldav-clients-outlook-thunderbird-macos-evolution-kontact/
+https://kb.mailbox.org/en/private/addressbook-and-calendar/caldav-carddav-for-outlook-caldav-synchronizer/
+curl -f -u "you@mailbox.org:APP_PASSWORD" -H "Content-Type: text/calendar; charset=utf-8" -T work-month.ics "https://mailbox.org"
+
+=email push and background script push
+import imaplib, email, urllib.request, base64
+USER = "you@mailbox.org"
+PASS = "YOUR_APP_PASSWORD"
+CAL_URL = "https://mailbox.org"
+M = imaplib.IMAP4_SSL("imap.mailbox.org")
+M.login(USER, PASS)
+M.select("WorkCal")
+_, data = M.search(None, "ALL")
+ids = data[0].split()
+if ids:
+    # Grab latest email only
+    _, msg_data = M.fetch(ids[-1], "(RFC822)")
+    msg = email.message_from_bytes(msg_data[0][1])
+    for part in msg.walk():
+        if part.get_filename() and part.get_filename().endswith(".ics"):
+            ics_bytes = part.get_payload(decode=True)
+            req = urllib.request.Request(CAL_URL, data=ics_bytes, method="PUT")
+            auth = base64.b64encode(f"{USER}:{PASS}".encode()).decode()
+            req.add_header("Authorization", f"Basic {auth}")
+            req.add_header("Content-Type", "text/calendar; charset=utf-8")
+            urllib.request.urlopen(req)
+            break
+    # Clean up all messages in WorkCal so it stays idempotent
+    for num in ids:
+        M.store(num, "+FLAGS", "\\Deleted")
+    M.expunge()
+M.logout()
+
+=terminal cal
+calcurse python3-httplib2
+>mkdir -p ~/.config/calcurse/caldav
+>cat ~/.config/calcurse/caldav/config
+[General]
+Binary = calcurse
+Hostname = dav.mailbox.org
+Path = /caldav/YOUR_CAL_ID/
+AuthMethod = basic
+InsecureSSL = No
+SyncFilter = cal
+DryRun = No
+[Auth]
+Username = you@mailbox.org
+Password = YOUR_APP_PASSWORD
+>calcurse-caldav --init keep-remote
+>calcurse-caldav
+
+=terminal clock
+>calcurse -Q
+xor
+>cat ~/.config/calcurse/conf
+notification.warning=300
+notification.command=notify-send "Calendar" "$CALCURSE_APT_NOTE" && paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga
+>calcurse --daemon
+
+>calcurse
+>calcurse -n
+>calcurse -a
+>calcurse-caldav && pkill -USR1 -f "calcurse --daemon"
+
+=hardening
+* notification.command=paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga
+* Remove all $CALCURSE_* variables from notification.command
+* no desktop popups or if necessary
+notify-send -- "Calendar Alert" "${CALCURSE_APT_NOTE:-Upcoming Event}"
+paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga
+* sanitize calcurse inputs
+import datetime, re, sys
+from icalendar import Calendar, Event
+import recurring_ical_events
+with open(sys.argv, "rb") as f:
+    cal = Calendar.from_ical(f.read())
+start = datetime.date.today()
+end = start + datetime.timedelta(days=30)
+out = Calendar()
+out.add("prodid", "-//SanitizedCal//EN")
+out.add("version", "2.0")
+for ev in recurring_ical_events.of(cal).between(start, end):
+    clean = Event()
+    # Allowlist strictly 4 fields; strip all RRULEs, descriptions, alarms, attachments
+    raw_summary = str(ev.get("SUMMARY", "Busy"))
+    safe_summary = re.sub(r"[^a-zA-Z0-9 .,:_-]", "", raw_summary)[:100]
+    clean.add("SUMMARY", safe_summary or "Busy")
+    clean.add("DTSTART", ev["DTSTART"].dt)
+    if "DTEND" in ev:
+        clean.add("DTEND", ev["DTEND"].dt)
+    if "UID" in ev:
+        clean.add("UID", re.sub(r"[^a-zA-Z0-9@._-]", "", str(ev["UID"]))[:128])
+    out.add_component(clean)
+
+with open("safe-month.ics", "wb") as f:
+    f.write(out.to_ical())
+* sandbox calcurse
+bwrap \
+  --ro-bind /usr /usr \
+  --ro-bind /lib /lib \
+  --ro-bind /lib64 /lib64 \
+  --ro-bind /etc /etc \
+  --bind ~/.config/calcurse ~/.config/calcurse \
+  --bind ~/.local/share/calcurse ~/.local/share/calcurse \
+  --unshare-net \
+  --die-with-parent \
+  calcurse
+* dont use calcurse-caldav and instead use
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 1. Fetch read-only iCal feed securely (URL read from protected file, hidden from ps)
+TMP_RAW=$(mktemp)
+TMP_SAFE=$(mktemp)
+trap 'rm -f "$TMP_RAW" "$TMP_SAFE"' EXIT
+
+curl -fsSL -K ~/.config/calcurse/ical_url.conf -o "$TMP_RAW"
+
+# 2. Sanitize & filter to next 30 days (strips RRULEs, descriptions, links, alarms)
+python3 ~/.local/bin/sanitize_ics.py "$TMP_RAW" "$TMP_SAFE"
+
+# 3. Wipe old local appointments for strict idempotency & import sanitized file offline
+: > ~/.local/share/calcurse/apts
+bwrap \
+  --ro-bind /usr /usr \
+  --ro-bind /lib /lib \
+  --ro-bind /lib64 /lib64 \
+  --ro-bind /etc /etc \
+  --bind ~/.config/calcurse ~/.config/calcurse \
+  --bind ~/.local/share/calcurse ~/.local/share/calcurse \
+  --ro-bind "$TMP_SAFE" "$TMP_SAFE" \
+  --unshare-net \
+  --die-with-parent \
+  calcurse -i "$TMP_SAFE"
+
+# 4. Reload the running daemon without restarting it
+pkill -USR1 -f "calcurse --daemon" || true
+
+maybe pimsync's supply chain risk is acceptable with khal for .ics parsing
+>cat ~/.config/pimsync/pimsync.conf
+storage remote_work {
+    type webcal
+    url "https://mailbox.org"
+    collection_id work
+}
+storage local_work {
+    type vdir/icalendar
+    path ~/.local/share/calendars/
+    fileext ics
+}
+pair work_cal {
+    storage_a remote_work
+    storage_b local_work
+    collections ["work"]
+}
+>cat ~/.config/khal/config
+[calendars]
+[[work]]
+path = ~/.local/share/calendars/work/
+type = calendar
+readonly = True
+and clock
+#!/usr/bin/env bash
+set -euo pipefail
+# Check if any event starts in the next 5 minutes; never evaluate the event text
+if [ -n "$(khal list now 5m --format '{start}')" ]; then
+    paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga
+fi
+
+=WSL_workarounds
+* shell bing does not work
+* may need tweaks due to platform/distro setup
+* sound needs to be longer
+>nix profile install nixpkgs#khal nixpkgs#pulseaudio nixpkgs#curl
+>mkdir -p ~/.local/share ~/.local/share/calendars/work ~/.config/khal ~/.config/systemd/user
+python3 -c '
+import wave, struct, math
+rate = 44100
+with wave.open("'"$HOME"'/.local/share/alarm.wav", "w") as f:
+    f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate)
+    frames = bytearray()
+    for i in range(int(rate * 2.0)):
+        t = i / rate
+        val = int(16000 * math.sin(2 * math.pi * 880.0 * t)) if (0.15 <= t <= 0.55) or (0.75 <= t <= 1.15) else 0
+        frames += struct.pack("<h", val)
+    f.writeframes(frames)
+'
+
+>cat ~/.config/khal/config
+[calendars]
+[[work]]
+path = ~/.local/share/calendars/work/
+type = calendar
+readonly = True
+[default]
+default_calendar = work
+
+>install -m 600 /dev/null ~/.config/khal/ical_url.conf
+>echo 'url = "https://mailbox.org"' > ~/.config/khal/ical_url.conf
+
+>cat ~/.config/systemd/user/workcal-sync.service
+[Unit]
+Description=Fetch read-only work calendar
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env curl -fsSL -K %h/.config/khal/ical_url.conf -o %h/.local/share/calendars/work/work.ics
+
+>cat ~/.config/systemd/user/workcal-sync.timer
+[Unit]
+Description=Sync work calendar every 15 minutes
+[Timer]
+OnBootSec=1m
+OnUnitActiveSec=15m
+[Install]
+WantedBy=timers.target
+
+>cat ~/.config/systemd/user/workcal-alarm.service
+>[Unit]
+Description=Ring when an event starts in the next 5 minutes
+[Service]
+Type=oneshot
+Environment="PULSE_SERVER=unix:/mnt/wslg/PulseServer"
+ExecStart=/bin/sh -c '[ -n "$(khal list now 5m --format "{start}")" ] && paplay %h/.local/share/alarm.wav || true'
+
+>cat ~/.config/systemd/user/workcal-alarm.timer
+[Unit]
+Description=Check upcoming calendar events every minute
+[Timer]
+OnBootSec=1m
+OnUnitActiveSec=1m
+[Install]
+WantedBy=timers.target
+
+>systemctl --user daemon-reload
+>systemctl --user enable --now workcal-sync.timer workcal-alarm.timer
+>paplay ~/.local/share/alarm.wav  # verify WSLg audio works immediately

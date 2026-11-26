@@ -39,3 +39,23 @@
 --     // scales logarithmically with the number of patterns in the query.
 --     However this only mentions "initial lookup step" and not overall worst case
 --     performance per pattern match or is unlucky formulated.
+
+-- idea for k8s
+-- -- 2. Rebind upstream Treesitter incremental selection to <CR> and <BS> (or + and -)
+-- -- Using `remap = true` preserves the underlying built-in action for CmdAtom
+-- vim.keymap.set('x', '<CR>', 'an', { remap = true, desc = 'Treesitter expand node' })
+-- vim.keymap.set('x', '<BS>', 'in', { remap = true, desc = 'Treesitter shrink node' })
+-- -- 3. Optional: Start incremental node selection from Normal mode with <CR>
+-- vim.keymap.set('n', '<CR>', 'van', { remap = true, desc = 'Treesitter select node' })
+
+vim.treesitter.language.register('terraform', 'terraform-vars')
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('UserTreesitter', { clear = true }),
+  callback = function(ev)
+    if vim.treesitter.highlighter.active[ev.buf] then return end
+    local lang = vim.treesitter.language.get_lang(ev.match)
+    if not lang then return end
+    if not pcall(vim.treesitter.start, ev.buf, lang) then vim.bo[ev.buf].syntax = 'on' end
+  end,
+})

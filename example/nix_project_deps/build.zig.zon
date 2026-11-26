@@ -3,11 +3,15 @@
     .version = "0.0.1",
     // .fingerprint = 0xffffffffffffffff,
     .fingerprint = 0x3d3ad43b6227fc62,
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.18.0",
     .dependencies = .{
         .known_folders = .{
             .url = "git+https://github.com/ziglibs/known-folders.git#c7a8a1974ccf8b5b022ee7f4b13fd734cdd89ae1",
-            .hash = "known_folders-0.0.0-Fy-PJsbKAACbDh9bBxR0MMThxZSS6A9RH4apWphNHY70",
+            // hash mismatches compared to old 0.17 version
+            // https://codeberg.org/ziglang/zig/issues/37053
+            // https://codeberg.org/ziglang/zig/issues/37344
+            // .hash = "known_folders-0.0.0-Fy-PJsbKAACbDh9bBxR0MMThxZSS6A9RH4apWphNHY70",
+            .hash = "known_folders-0.0.0-Fy-PJiLLAABzqCdF6GWFmE36oCwioOh6Uxj4FF1Neanr",
         },
     },
     .paths = .{

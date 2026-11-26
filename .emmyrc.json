@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EmmyLuaLs/emmylua-analyzer-rust/0.25.1/crates/emmylua_code_analysis/resources/schema.json",
+  "runtime": {
+    "version": "LuaJIT"
+  },
+  "workspace": {
+    "library": [
+      "$VIMRUNTIME",
+      {
+      "path": "~/.local/share/nvim-master/lazy",
+      "ignoreDir": ["test", "tests", "spec"]
+      }
+    ]
+  },
+  "format": {
+    "externalTool": {
+      "program": "stylua",
+      "args": [
+        "-",
+        "--stdin-filepath",
+        "${file}"
+      ]
+    }
+  },
+  "diagnostics": {
+    "globals": [
+      "vim",
+      "describe",
+      "it"
+    ],
+    "disable": [
+      "incomplete-signature-doc",
+      "iter-variable-reassign",
+      "unnecessary-if",
+      "missing-fields"
+    ],
+    "severity": {
+      "deprecated": "warning",
+      "duplicate-require": "warning",
+      "preferred-local-alias": "warning",
+      "redefined-local": "warning",
+      "unreachable-code": "warning",
+      "unused": "warning"
+    },
+    "enables": [
+      "code-style-check",
+      "non-literal-expressions-in-assert",
+      "unknown-doc-tag"
+    ]
+  },
+  "doc": {
+    "knownTags": [
+      "example"
+    ]
+  },
+  "strict": {
+    "typeCall": true,
+    "arrayIndex": true
+  }
+}

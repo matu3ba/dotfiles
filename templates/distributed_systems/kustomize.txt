@@ -1,0 +1,45 @@
+https://github.com/kubernetes-sigs/kustomize/blob/master/ARCHITECTURE.md
+https://github.com/kubernetes-sigs/kustomize/issues/4557
+https://github.com/kubernetes-sigs/kustomize
+https://github.com/SchemaStore/schemastore/blob/master/src/schemas/json/kustomization.json
+build-time only: https://kubernetes.io/docs/reference/labels-annotations-taints/#config-kubernetes-io-local-config
+replacements: https://github.com/kubernetes-sigs/kustomize/issues/5063
+
+* loads resources
+* runs generators
+* runs global transformers (namespace, namePrefix, images
+* applies patches
+* allies replacements
+
+slop overview:
+ 1. ACCUMULATE RESOURCES (Recursive: Bases -> Components -> Overlays)
+     ├── resources          (Reads base YAML files & sub-kustomizations)
+     ├── components         (Injects reusable component resources/patches)
+     └── helmCharts         (Inflates Helm charts if --enable-helm is set)
+              │
+              ▼
+  2. RUN GENERATORS (Creates new in-memory YAML objects)
+     ├── configMapGenerator (Creates ConfigMaps from literals/files/envs)
+     ├── secretGenerator    (Creates Secrets from literals/files/envs)
+     └── generators         (Runs custom generator plugins)
+              │
+              ▼
+  3. RUN BUILT-IN TRANSFORMERS (Fixed internal order via builtins.go)
+     ├── patches            (Applies Strategic Merge & JSON 6902 patches)
+     ├── namespace          (Sets/overrides metadata.namespace)
+     ├── namePrefix/Suffix  (Prepends/appends to metadata.name)
+     ├── labels / annotations (Applies labels, selectors, & commonAnnotations)
+     ├── images             (Rewrites container image names, tags, & digests)
+     ├── replicas           (Updates spec.replicas counts)
+     └── replacements       (Copies source field values -> target fieldPaths)
+              │
+              ▼
+  4. RUN CUSTOM PLUGINS & FINALIZE
+     ├── transformers       (Runs custom transformer plugins in listed order)
+     ├── HashTransformer    (Appends content hashes to generated ConfigMaps/Secrets)
+     ├── NameReference      (Updates Pod/Deployment refs to match prefixed/hashed names)
+     ├── validators         (Runs custom validator plugins)
+     └── Local-Config Strip (Removes objects with config.kubernetes.io/local-config: "true")
+              │
+              ▼
+  5. OUTPUT RENDERED YAML (Printed to stdout for kubectl apply)

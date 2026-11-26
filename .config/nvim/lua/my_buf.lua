@@ -24,11 +24,12 @@ local _index_to_key_map = {
 }
 
 -- <500 project entries, <30 entries per project => sorting not necessary
--- layer 0: state: read-iterators, writer
--- * hash:payload
--- layer 1: project, file fns for listing, creation, deletion etc
--- layer 2: high level concepts for what happens when i create project, add/delete file/shell to project
--- layer 3: keybindings
+-- layer 0: state: read-iterators, writer for filesystem
+-- * hash[16digit]:payload
+-- layer 1: basic routines like project root, filepath, reading filepath
+-- layer 2: project routines (list, add, rem) on projects file and project file
+-- layer 3: payload routines
+-- layer 4: keybindings
 
 -- M.list_projects
 -- M.list_items
@@ -40,7 +41,7 @@ local _index_to_key_map = {
 -- M.check_consistency
 -- M.ensure_consistency
 
---TODO
+--idea
 --list projects
 --list files/terms in project
 --add project

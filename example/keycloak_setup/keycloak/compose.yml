@@ -1,0 +1,51 @@
+networks:
+  keycloak-net: # local network access only (bridge, ports bind to 127.0.0.1)
+    # compose has no way to block egress to host from containers alone,
+    # that would need firewall rules
+    name: keycloak-net
+    driver: bridge
+    external: false
+
+services:
+  # debug: podman run --name keycloak --network keycloak-net -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -e KC_HEALTH_ENABLED=true -e KC_HTTP_ENABLED=true -e KC_HOSTNAME_STRICT=false -p 127.0.0.1:8080:8080 quay.io/keycloak/keycloak:26.6.0 start-dev
+  keycloak-min:
+    container_name: keycloak-min
+    image: quay.io/keycloak/keycloak:26.6.0
+    networks:
+      - keycloak-net
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: true
+      KC_HTTP_ENABLED: true # dev-only
+      KC_HOSTNAME_STRICT: "false" # dev-only
+    ports:
+      - "127.0.0.1:${KEYCLOAK_SERVER_PORT}:8080"
+    command:
+      - start-dev # dev-only
+    healthcheck:
+      test: ["CMD", "/opt/keycloak/bin/kc.sh", "show-config"]
+      interval: 2s
+
+  tofu:
+    container_name: tofu-kcmin
+    build:
+      context: .
+      dockerfile: ./tofu.dockerfile
+    networks:
+      - keycloak-net
+    volumes:
+      - ./realms/:/workspace
+    depends_on:
+      keycloak-min:
+        condition: service_healthy
+    # override 'keycloak_server_url' at runtime to workaround bad go runtime IPv6 loopback behavior
+    command: >
+      sh -c "
+      tofu init &&
+      tofu fmt -recursive . &&
+      until wget -q --spider http://keycloak-min:8080/; do sleep 2; done &&
+      tofu plan -var-file=envs/local.tfvars -var='keycloak_server_url=http://keycloak-min:8080' &&
+      tofu apply -var-file=envs/local.tfvars -var='keycloak_server_url=http://keycloak-min:8080' -auto-approve &&
+      tofu refresh -var-file=envs/local.tfvars -var='keycloak_server_url=http://keycloak-min:8080'
+      "

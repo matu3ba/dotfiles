@@ -106,7 +106,8 @@
     nixos-wsl.url = "github:nix-community/NixOS-WSL";
     home-manager.url = "github:nix-community/home-manager/release-26.05";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    zig-flake.url = "github:silversquirl/zig-flake";
+    # zig-flake.url = "github:silversquirl/zig-flake"; # simpler flake only fetching binary releases
+    zig2nix.url = "github:Cloudef/zig2nix"; # more powerful flake
     # nix-index-database.url = "github:nix-community/nix-index-database"; # locate pkg in nixpkgs
     # nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
     # inputs.nur.url = "github:nix-community/NUR";
@@ -117,7 +118,8 @@
       nixpkgs,
       nixos-wsl,
       home-manager,
-      zig-flake,
+      zig2nix,
+      # zig-flake,
       ...
     }:
     let
@@ -161,6 +163,24 @@
       # like devShells.x86_64-linux.default
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      # does not patch compiler binary, so even more workarounds in build.zig are necessary on WSL
+      # zigPatched = pkgs.runCommandLocal "zig-nightly-wsl-fix" { } ''
+      #   cp -r ${zig-flake.packages.${system}.nightly} $out
+      #   chmod -R u+w $out/lib/std/zig
+      #   substituteInPlace $out/lib/std/zig/system.zig \
+      #     --replace-fail 'const version_end = mem.findNone(u8, release, "0123456789.") orelse release.len;' \
+      #                    'const version_end = mem.findNone(u8, release, "0123456789.") orelse release.len; const trim_end = if (mem.count(u8, release[0..version_end], ".") > 2) mem.lastIndexOfScalar(u8, release[0..version_end], 46).? else version_end;' \
+      #     --replace-fail 'if (std.SemanticVersion.parse(release[0..version_end])) |ver| {' \
+      #                    'if (std.SemanticVersion.parse(release[0..trim_end])) |ver| {'
+      # '';
+      # newer zig versions, 45 = '-', 46 = '.'
+      zigPatched = zig2nix.packages.${system}.zig-src-master.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace lib/std/zig/system.zig \
+            --replace-fail 'if (std.SemanticVersion.parse(release[0..version_end])) |ver| {' \
+                           'const trim_end = if (mem.count(u8, release[0..version_end], ".") > 2) mem.lastIndexOfScalar(u8, release[0..version_end], 46).? else version_end; if (std.SemanticVersion.parse(release[0..trim_end])) |ver| {'
+        '';
+      });
 
       # sharedHomeModule = { pkgs, ... }: {
       #   # idea shared home module used as
@@ -219,20 +239,22 @@
           emmylua-ls
           stylua
         ];
-        buildInputs = [ zig-flake.packages.${system}.nightly ]; # (cross-)compilation
+        # buildInputs = [ zig-flake.packages.${system}.nightly ]; # (cross-)compilation
+        buildInputs = [ zigPatched ]; # (cross-)compilation
       };
       packages.${system}.zig-build-test-all =
         pkgs.runCommandLocal "zig-build-test-all"
           {
             src = ./.;
-            nativeBuildInputs = [ zig-flake.packages.${system}.nightly ];
+            # nativeBuildInputs = [ zig-flake.packages.${system}.nightly ];
+            nativeBuildInputs = [ zigPatched ];
           }
           ''
             export ZIG_LOCAL_CACHE_DIR="$TMPDIR/.zig-cache/"
             export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/.cache/zig"
             mkdir -p "$ZIG_LOCAL_CACHE_DIR" "$ZIG_GLOBAL_CACHE_DIR"
             cd "$src"
-            zig build test --summary all
+            zig build test -Dno_opt_deps --summary all
             touch "$out"
           '';
 
@@ -450,6 +472,7 @@
                         pkgs.fd
                         pkgs.fish
                         pkgs.ripgrep
+                        pkgs.tree-sitter
                       ];
                     };
                     # export GPG_TTY=$(tty)

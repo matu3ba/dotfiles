@@ -1,11 +1,12 @@
 -- luacheck: globals vim
 -- luacheck: no max line length
+-- for keybinding ideas only, otherwise unused
 -- require 'my_surround' -- text_surround, unused, worse defaults than mini.surround
 -- { 'kylechui/nvim-surround' },
 
-local has_sur, sur = pcall(require, 'nvim-surround')
-if not has_sur then return end
-local sur_config = require 'nvim-surround.config'
+-- local has_sur, sur = pcall(require, 'nvim-surround')
+-- if not has_sur then return end
+-- local sur_config = require 'nvim-surround.config'
 
 --( saiw)
 --( sdiw)
@@ -47,8 +48,8 @@ local sur_config = require 'nvim-surround.config'
 --     change(functi*on calls)     csfc2<CR>       *c2(function calls
 --     test123                     ysiwfname<CR>   name(test123)
 --     *word_another bla           ysit<space>"    "word_another"* bla
---     TODO explain ysa
---     TODO selection actions
+--     idea explain ysa
+--     idea selection actions
 --      selection S" to put " around selected text
 --      (da da) ->(  ysa") -> ("da da")
 -- see also https://github.com/kylechui/nvim-surround/blob/84a26afce16cffa7e3322cfa80a42cddf60616eb/lua/nvim-surround/config.lua
@@ -70,17 +71,17 @@ local sur_config = require 'nvim-surround.config'
 -- end
 
 -- idea adjust
-sur.setup {
-  surrounds = {
-    -- sPan, because its pasted so often
-    ['p'] = {
-      add = function()
-        local input = sur_config.get_input 'Enter span class: '
-        if input then return { { '<span class="' .. input .. '">' }, { '</span>' } } end
-      end,
-      find = function() return sur_config.get_selection { motion = 'at' } end,
-      delete = '^(%b<>)().-(%b<>)()$',
-      change = false,
-    },
-  },
-}
+-- sur.setup {
+--   surrounds = {
+--     -- sPan, because its pasted so often
+--     ['p'] = {
+--       add = function()
+--         local input = sur_config.get_input 'Enter span class: '
+--         if input then return { { '<span class="' .. input .. '">' }, { '</span>' } } end
+--       end,
+--       find = function() return sur_config.get_selection { motion = 'at' } end,
+--       delete = '^(%b<>)().-(%b<>)()$',
+--       change = false,
+--     },
+--   },
+-- }

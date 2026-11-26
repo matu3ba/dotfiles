@@ -1,0 +1,79 @@
+1. Minimal shell.nix (Using Nix Only for Libraries + Zig)
+
+Nix only provides the C headers/libraries (SDL2, luajit, freetype, etc.) and zig—no GCC or Clang toolchain bloat:
+nix
+{ pkgs ? import <nixpkgs> {} }:
+
+pkgs.mkShell {
+  nativeBuildInputs = with pkgs; [
+    zig
+    cmake
+    ninja
+    pkg-config
+    fossil
+    git
+  ];
+
+  buildInputs = with pkgs; [
+    luajit
+    SDL2
+    libGL
+    libxkbcommon
+    freetype
+    harfbuzz
+    sqlite
+    openal
+  ];
+}
+Verwende Code mit Vorsicht.
+
+2. Clone Upstream Fossil & Build with zig cc
+
+Enter nix-shell, clone from ://arcan-fe.com, and pass zig cc / zig c++ directly to CMake with Ninja:
+bash
+nix-shell
+
+mkdir -p ~/src/arcan-upstream && cd ~/src/arcan-upstream
+fossil clone https://arcan-fe.com arcan.fossil
+fossil clone https://arcan-fe.com cat9.fossil
+
+mkdir arcan && cd arcan && fossil open ../arcan.fossil
+cd external/git && ./clone.sh && cd ../..
+
+mkdir cat9 && cd cat9 && fossil open ../cat9.fossil && cd ..
+Verwende Code mit Vorsicht.
+Now configure and compile Arcan using zig cc and Ninja:
+bash
+cd ~/src/arcan-upstream/arcan
+cmake -B build -G Ninja \
+  -DCMAKE_C_COMPILER="zig;cc" \
+  -DCMAKE_CXX_COMPILER="zig;c++" \
+  -DCMAKE_INSTALL_PREFIX="$HOME/.local/arcan" \
+  -DVIDEO_PLATFORM=sdl2 \
+  -DINPUT_PLATFORM=sdl2 \
+  -DENABLE_LWA=OFF \
+  -DHYBRID_SDL=ON \
+  src
+
+ninja -C build
+ninja -C build install
+Verwende Code mit Vorsicht.
+
+3. Symlink Cat9 & Run on WSLg
+
+Symlink your live Fossil checkout of cat9 straight into ~/.arcan/lash so fossil update immediately updates your shell without copying files:
+bash
+mkdir -p ~/.arcan/lash
+ln -sf ~/src/arcan-upstream/cat9/cat9.lua ~/.arcan/lash/cat9.lua
+ln -sf ~/src/arcan-upstream/cat9/cat9 ~/.arcan/lash/cat9
+ln -sf ~/.arcan/lash/cat9.lua ~/.arcan/lash/default.lua
+Verwende Code mit Vorsicht.
+Launch Arcan's console over WSLg:
+bash
+~/.local/arcan/bin/arcan console
+Verwende Code mit Vorsicht.
+
+NixOS-WSL Caveats to Watch Out For
+
+• NixOS dynamic linker / NIX_LDFLAGS: Inside nix-shell, Nix's pkg-config and NIX_LDFLAGS automatically pass the /nix/store/.../include and -L/nix/store/.../lib paths to zig cc. If CMake complains about missing headers on raw zig cc, pass -DCMAKE_C_FLAGS="$NIX_CFLAGS_COMPILE" and -DCMAKE_EXE_LINKER_FLAGS="$NIX_LDFLAGS".
+• WSLg OpenGL: If WSLg's d3d12 Gallium driver trips up on EGL context creation, prefix with LIBGL_ALWAYS_SOFTWARE=1.

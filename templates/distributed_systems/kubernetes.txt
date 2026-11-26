@@ -1,4 +1,5 @@
 ==core_ideas
+==bad_parts
 ==kubernetes
 ==kubernetes_debug
 ==kubernetes_monitoring_logging
@@ -28,6 +29,50 @@ Core ideas of Kubernetes
 5. weak default security guarantees to simplify usage
 6. accepts bad virtualization and testing experience (no authoritative guide, CI etc)
 7. assumes full control of Linux Kernel
+
+==bad_parts
+* kubernetes uses statistical control methods, but offers no delegation to configuration
+* There is no programming model to create flexible yet universal abstractions comparable
+  to a build system with 1.1 imperative + 1.2 declarative build system parts,
+  2. static and dynamic logic and type invariants, 3. configuration format.
+  To the best of my knowledge, only Zig provides this.
+
+
+* most devs use yaml, which is a poor configuration language (kyaml is just a stricter workaround)
+  - no proper layering
+    * layer0: software defined interpreter seperated into (quasi)sandboxed and non-sandboxed parts
+    * layer1: logic parts for structured types and logic invariants (more powerful than a [type] schema)
+    * layer2: configuration parts for value insertion
+  - nickel only has contracts
+  - pkl is mostly apply and needs java/JVM
+* kcl as solution incomplete (hierachical instead of graph based leading to possible runtime checks)
+  - no incremental compilation/diffing for fast lookups, bidirectional state management etc
+  - layer0: no batching, caching, connection pool etc
+  - layer1: strictly declarative logic without turing complete language
+  - layer2: input variables
+* cue has no config seperation parts and thus is too complex for web devs
+  - hermetic isolation, resource heavy, disjunctions create resource heavy ambiguity resolution
+  - layer0: go/rust cli for io + cue/cmd declarative answer to scripts
+  - layer1: #AppConfig as logical model with constrains of various forms (regex, enum, ranges, conditional, types)
+  - layer2: facts as concrete instances via unification operator &
+* nix as solution
+  - layer0: ?
+  - layer1 + layer2 are in nix mixed
+* still bad, because all those tools abstract away the control loop of the operator
+  - best is to build your own abstractions for example via ttps://timoni.sh/
+
+* lots of boilerplate in the configuration
+* poor documentation outside of core, for example in gateway api in core parts (2026-11-09)
+  - even core has poor parts, for example on resource limitations (2026-11-09)
+* cdk8s for custom controllers
+* kubernetes uses statistical control methods, but offers no delegation to configuration
+
+[ Layer 5: Client-Side Synthesis ]       --> CUE, Helm, Pulumi, cdk8s
+[ Layer 4: K8s-Specified Schema ]        --> CRD Specs, OpenAPI Definitionen (etcd schema)
+[ Layer 3: Declarative Target State ]    --> Live Manifeste (etcd instances)
+[ Layer 2: Imperative Operator Logic ]   --> Go/Rust Controller, KEDA (modification logic)
+[ Layer 1: Infrastructure Actuation ]    --> Kubelet, CRI, CNI (Cilium/eBPF)
+[ Layer 0: Hardware & Control Logic ]    --> Kernel etc
 
 ==kubernetes
 * good at handling relative stateless applications

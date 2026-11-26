@@ -149,19 +149,19 @@ local function load_options()
     -- :.!git<CR>
     -- https://stackoverflow.com/questions/2575545/vim-pipe-selected-text-to-shell-cmd-and-receive-output-on-vim-info-command-line
     if vim.fn.executable 'pwsh.exe' == 1 then
-      vim.o.shell = 'pwsh.exe'
-      vim.o.shellcmdflag = '-NonInteractive -NoLogo -ExecutionPolicy RemoteSigned -Command '
+      vim.opt.shell = 'pwsh.exe'
+      vim.opt.shellcmdflag = '-NonInteractive -NoLogo -ExecutionPolicy RemoteSigned -Command '
     else
       vim.opt.shell = 'powershell.exe'
-      vim.o.shellcmdflag =
+      vim.opt.shellcmdflag =
         '-NonInteractive -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8 '
     end
-    vim.o.shellredir = '2>&1 | Out-File -Encoding UTF8 %s'
-    vim.o.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s'
-    vim.o.shellquote = ''
-    vim.o.shellxquote = ''
+    vim.opt.shellredir = '2>&1 | Out-File -Encoding UTF8 %s'
+    vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s'
+    vim.opt.shellquote = ''
+    vim.opt.shellxquote = ''
   else
-    vim.o.shell = 'fish'
+    vim.opt.shell = 'fish'
   end
   -- https://vi.stackexchange.com/questions/3484/disable-swap-file-for-large-files
   -- https://vim.fandom.com/wiki/Faster_loading_of_large_files
@@ -189,7 +189,7 @@ local function load_options()
   vim.wo.spell = false
   vim.wo.wrap = false
 
-  -- TODO :set formatoptions-=cro
+  -- idea :set formatoptions-=cro
   -- to fix //-comments being annoying
   -- https://superuser.com/questions/271023/can-i-disable-continuation-of-comments-to-the-next-line-in-vim
 

@@ -223,7 +223,7 @@ statusline.setup = function()
   elseif _visual_setting == 4 then -- cwd_pa
     -- priority: path, then cwd => if needed: 1 remove cwd, 2 minimize path, 3 remove path
     if screen_width > reserved_rhs then
-      available_screen_width = screen_width - reserved_rhs
+      local available_screen_width = screen_width - reserved_rhs
       if cwd_width + path_width > available_screen_width then
         cwd = ''
         cwd_width = vim.fn.strdisplaywidth(cwd)

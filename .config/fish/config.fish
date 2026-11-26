@@ -29,9 +29,14 @@ if status is-interactive
   # set PATH (string match -v /usr/local/bin $PATH)
   # universal variables
 
-  # syntax check: fish -n ~/.config/fish/config.fish
+  # dont use -U, since it flushes variables to disk and leads to fish_variables being written
+  # use -g for global in memory and possibly -x for export
 
-  set -U fish_greeting # no welcome spam
+  # syntax check: fish -n ~/.config/fish/config.fish
+  # Starting with fish 4.9+ no fish_variables like __fish_initialized are being
+  # used, unless -U is being used via set -U __fish_initialized 4300 to check
+  # for last version that needed migration
+  set -g fish_greeting # no welcome spam
   # no annoying ../../ typing
   alias ...="cd ../.."
   alias ....="cd ../../.."
@@ -75,29 +80,29 @@ if status is-interactive
   source "$HOME/.config/fish/git.fish"
 
   # PATH settings
-  fish_add_path "$HOME/.cargo/bin"
-  fish_add_path "$HOME/.local/bin"
-  fish_add_path "$HOME/.local/appimages"
-  fish_add_path "$HOME/.local/cerberus/bin"
-  fish_add_path "$HOME/dev/zdev/zig/master/rel/bin" # zig stages 3
-  fish_add_path "$HOME/.luarocks/bin"
-  fish_add_path "$HOME/.local/nvim/bin" # neovim testing
+  fish_add_path -g "$HOME/.cargo/bin"
+  fish_add_path -g "$HOME/.local/bin"
+  fish_add_path -g "$HOME/.local/appimages"
+  fish_add_path -g "$HOME/.local/cerberus/bin"
+  fish_add_path -g "$HOME/dev/zdev/zig/master/rel/bin" # zig stages 3
+  fish_add_path -g "$HOME/.luarocks/bin"
+  fish_add_path -g "$HOME/.local/nvim/bin" # neovim testing
   # scr/bLLVM.sh
   # Default LLVM installation uses incorrect shared libs on Chimera Linux,
   # so for simplicity use system LLVM tooling.
-  # fish_add_path "$HOME/dev/git/cpp/llvm-project/build-release/bin" # llvm tooling
+  # fish_add_path -g "$HOME/dev/git/cpp/llvm-project/build-release/bin" # llvm tooling
 
   # download as instructed by https://tug.org/texlive/quickinstall.html
   if test -e "$HOME/texlive_path"
     cat "$HOME/texlive_path" | read -l texlive_path
     # echo $texlive_path
-    fish_add_path "$texlive_path"
+    fish_add_path -g "$texlive_path"
   end
 
   if test "$XDG_SESSION_TYPE" = "wayland"
-    set -U QT_QPA_PLATFORM "wayland"
-    set -U GDK_BACKEND "wayland"
-    set -U CLUTTER_BACKEND "wayland"
+    set -gx QT_QPA_PLATFORM "wayland"
+    set -gx GDK_BACKEND "wayland"
+    set -gx CLUTTER_BACKEND "wayland"
   end
 
   set -gx EDITOR "nvim"
@@ -164,6 +169,15 @@ if status is-interactive
   abbr --add -g   aliases_git ' nvim "$HOME/dotfiles/.config/shells/aliases_git"'
   abbr --add -g   aliases_nix ' nvim "$HOME/dotfiles/.config/shells/aliases_nix"'
   abbr --add -g     templates ' nvim "$HOME/dotfiles/templates"'
+
+  # curl -Ss0 zigtar
+  # tar -xf zigtar
+  # ~/my/zig-x86_64-linux-0.17.1/zig build install --prefix ~/.local/nvim-master
+  # test -e ~/.local/nvim-master/bin/nvim && "custom nvim exists"
+  # ln -s ~/.config/nvim ~/.config/nvim-master
+  # ls -ld ~/.config/nvim-master
+  # rm ~/.config/nvim-master
+  alias nv 'NVIM_APPNAME=nvim-master CC="zig cc" CXX="zig c++" ~/.local/nvim-master/bin/nvim'
 
   # neovim installation needs manual fixups to remove additional installed parsers, because c and c++ parsers are very broken:
   # rm ~/.local/nvim/lib/nvim/parser/c.so
@@ -348,6 +362,8 @@ if status is-interactive
       mkdir "$worktreesfolder"
       cd "$worktreesfolder"
       git clone --bare "$argv[1]" .bare
+      # disable push on remote 'upstream': git remote set-url --push upstream no_push
+      # disable push on remote 'http': git remote set-url --push upstream no_push
       # make sure git knows where the gitdir is
       echo "gitdir: ./.bare" > .git
       git worktree add master

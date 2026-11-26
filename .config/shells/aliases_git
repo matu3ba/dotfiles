@@ -8,7 +8,17 @@
 # fetch = +refs/pull/*/head:refs/remotes/upstream/pr/*
 # gh-resolved = base
 
-#==worktree
+#=worktree
+#=git_repo_config_file
+#=git_repo_config_cli
+#==hooks
+#==LFS
+#==commit_hygiene_tldr
+#==checks
+#==plumbing commands (may break git repo)
+#=practice
+
+#=worktree
 # git clone --bare "url" .bare
 ##make sure git knows where the gitdir is
 # echo "gitdir: ./.bare" > .git
@@ -25,12 +35,18 @@
 # * SHENNANIGAN no option for 'git worktree remove && git branch -d feat'
 
 #restore specific file
-#git restore --source=COMMITHASH filename
 #git restore -s COMMITHASH filename
+#unstaged files: git restore --source=COMMITHASH filename
 #root directory of current git repo
 #git rev-parse --show-toplevel
-#git restore --source HEAD@{10.minutes.ago} file.txt
-#git restore -p file.txt
+#git restore --source HEAD@{10.minutes.ago} filename
+#git restore -p filename
+#never use -SW filename unless you know exactly what you do
+## better do 2 or 3 stage removals than losing file changes
+
+# staged files that were never committed
+# git fsck --lost-found
+# git log --oneline --graph --decorate $(git fsck --no-reflogs --full --unreachable | awk '/commit/ {print $3}')
 
 # add tag to commit
 #git tag -a v1.2 9fceb02 -m "Message here"
@@ -73,8 +89,13 @@
 #use --all to search through all branches instead of current/given one
 
 # Get number of commits since or between commits
-# git describe COMIMIT_RANGE --tag TAGNAME
-# git log --oneline COMIMIT_RANGE
+# git describe COMMIT_RANGE --tag TAGNAME
+# git log --oneline COMMIT_RANGE
+# Get description
+# git describe --match "*.*.*" --tags
+# Git log since tag
+# git log TAG...HEAD --right-only --oneline
+# git log TAG..HEAD
 
 # github referencing: y for current commit URL
 
@@ -106,7 +127,7 @@ alias gshn='git --no-pager show --name-only'
 # alias gdnew="for next in \$( git ls-files --others --exclude-standard ) ; do git --no-pager diff --no-index /dev/null \$next; done;"
 #get combined diff of tracked and untracked files (diff file must be stored outside the git repo)
 #{ git --no-pager diff; gdnew } > ../all.diff
-# TODO: combined diff for fish vs posix shell
+# idea: combined diff for fish vs posix shell
 
 # https://stackoverflow.com/questions/8382019/how-do-i-git-diff-on-a-certain-directory
 # diff on certain dir: git diff RANGE -- mydir1 -- mydir2
@@ -151,10 +172,10 @@ alias gshn='git --no-pager show --name-only'
 # name as the remote branch or will fail with
 #   error: failed to push some refs to 'git@REMOTE:REPO.git'
 
-#==git_repo_config_file
+#=git_repo_config_file
 # fix missing remotes:
 #   git config remote.downstream.fetch "+refs/heads/*:refs/remotes/downstream/*"
-# TODO: fixup moving git repos
+# fixup moving git repos relative simple, just adjust .git/config
 # Bare configs .bare/config referenced by file content .git look like this:
 # [core]
 #   repositoryformatversion = 0
@@ -182,7 +203,7 @@ alias gshn='git --no-pager show --name-only'
 #   remote = origin
 #   merge = refs/heads/master
 
-#==git_repo_config_cli
+#=git_repo_config_cli
 # git config push.default simple
 # git config branch.main.remote upstream
 # git config branch.main.pullRemote upstream
@@ -538,7 +559,7 @@ alias gsu='git submodule update'
 # realistic blame:
 # git blame -w -C -C -C -L 2,5 pathtofile
 
-#====hooks
+#==hooks
 # use cases
 #  commit message formatting
 #  package install
@@ -547,11 +568,11 @@ alias gsu='git submodule update'
 #  husky
 #  * pre-commit install
 
-#====LFS
+#==LFS
 # brew install git-lfs
 # git cat-file -p HEAD:"bigfile.wav"
 
-# TODO adjust for renames
+# idea adjust for renames
 ##!/usr/bin/env zsh
 #
 #if [[ -z "$1" ]]; then
@@ -586,7 +607,7 @@ alias gsu='git submodule update'
 # git worktree remove [-f]
 # * SHENNANIGAN no option for 'git worktree remove && git branch -d feat'
 
-#====commit_hygiene_tldr
+#==commit_hygiene_tldr
 # every commit must build
 # every commit must make sense as some atomic piece of work
 # 1. merge    git merge --ff-only|--no-ff
@@ -645,7 +666,7 @@ alias gsu='git submodule update'
 # create new branch on top of master and switch to it
 # git switch -c feature master
 
-#====checks
+#==checks
 #has git: git rev-parse --is-inside-work-tree
 #git commit sha: git rev-parse HEAD
 #git file version-controlled (0 ok, 1 not): git ls-files --error-unmatch FILEPATH
@@ -694,11 +715,11 @@ alias gsu='git submodule update'
 # idea fast and intuitive git log search?
 # git log -G 'PxProfilControlGui:'
 
-#====plumbing commands (may break git repo)
+#==plumbing commands (may break git repo)
 #local branch = branch1, git switch branch2 && git reset --hard branch1
 #git update-ref refs/heads/branch2 refs/heads/branch1
 #better use git branch -f three C2
 
-#==practice
+#=practice
 #https://matklad.github.io/2026/05/18/always-be-blaming.html
 # why of code: git blame && git log -S

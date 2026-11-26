@@ -43,4 +43,9 @@ for dfPath in $dotfilePaths; do
   fi
   printf "\n"
 done
+
+if test -e ~/.local/nvim-master/bin/nvim; then
+  ln -s ~/.config/nvim ~/.config/nvim-master
+fi
+
 echo "failure occurred: ${FAIL}"

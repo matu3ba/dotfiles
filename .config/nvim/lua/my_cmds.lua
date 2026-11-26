@@ -342,7 +342,7 @@ local setPlusAnd0Register = function(content)
   vim.fn.setreg('+', content)
 end
 
--- TODO https://www.reddit.com/r/neovim/comments/1p5jeil/how_to_surround_visual_selection_in_quotes_or/
+-- idea https://www.reddit.com/r/neovim/comments/1p5jeil/how_to_surround_visual_selection_in_quotes_or/
 -- auxiliary function to deal with selection
 -- better: :h operatorfunc, :h g@
 
@@ -417,7 +417,7 @@ end
 
 -- stylua: ignore start
 -- copy cwd into register 0 and '+' register
--- TODO FWrel to provide in git readable format
+-- idea FWrel to provide in git readable format
 local has_oil, oil = pcall(require, 'oil')
 local has_myoil, myoil = pcall(require, 'my_oil')
 if has_oil then
@@ -823,7 +823,7 @@ end, {})
 
 -- source code for session creation with internal data representation is very convoluted
 -- add_cmd('MksessTabView', function()
---   -- TODO ensure 1 arg and use it as filepath
+--   -- ensure 1 arg and use it as filepath
 --   local old_sessopts = vim.o.sessionoptions
 --   vim.o.sessionoptions = "blank,buffers,help,skiprtp,terminal,winsize"
 --   vim.cmd[[mksession tabviewsess]]

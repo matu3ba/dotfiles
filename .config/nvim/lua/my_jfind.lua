@@ -64,7 +64,6 @@ vim.keymap.set('n', '<leader>gr', function()
   }
 end)
 
--- TODO
 -- local jfind = require("jfind")
 -- local Key = require("jfind.key")
 --

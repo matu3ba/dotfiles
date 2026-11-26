@@ -25,6 +25,7 @@ end
 
 require 'my_opts'
 -- git clone --filter=blob:none --single-branch https://github.com/folke/lazy.nvim.git $HOME/.local/share/nvim/lazy/lazy.nvim
+-- git clone --filter=blob:none --single-branch https://github.com/folke/lazy.nvim.git $HOME/.local/share/nvim-master/lazy/lazy.nvim
 -- git clone --filter=blob:none --single-branch https://github.com/folke/lazy.nvim.git $HOME/AppData/Local/nvim-data/lazy/lazy.nvim
 -- cp -rf $HOME/dotfiles/.config/nvim $HOME/AppData/Local/nvim
 -- cp -r -fo $HOME\dotfiles\.config\nvim $HOME\AppData\Local
@@ -41,12 +42,20 @@ if not has_lazy then
   print 'Please install lazy, instructions in init.lua'
 else
   if vim.version().minor >= 12 then
-    vim.cmd 'packadd nvim.undotree'
-    require('vim._core.ui2').enable { enable = true }
+    vim.cmd.packadd 'nvim.undotree'
+
+    local ui2_opts = { enable = true }
+    if vim.version().minor < 13 then ui2_opts.msg = { targets = 'msg' } end
+    require('vim._core.ui2').enable(ui2_opts)
   end
   vim.opt.runtimepath:prepend(lazypath)
   -- workaround https://github.com/natecraddock/telescope-zf-native.nvim/issues/21
-  require('lazy').setup('my_plugins', { rocks = { enabled = false } })
+  ---@type LazyConfig
+  local lazy_opts = {
+    rocks = { enabled = false },
+    lockfile = vim.fn.expand '~/dotfiles/.config/nvim/lazy-lock.json',
+  }
+  require('lazy').setup('my_plugins', lazy_opts)
   -- Portable CI, focus on Linux (mostly ssh + load balancing setup)
   -- idea: https://github.com/stevearc/overseer.nvim/issues/203#issuecomment-1734841561
   -- Windows unsolved (beyond wine)
@@ -96,7 +105,8 @@ else
   -- idea keybindings for sending to terminal to gdb
 
   require 'my_utils'
-  require 'my_buf'
+  -- require 'my_buf'
+  require('buf5_keys').setup()
 
   require 'my_telesc' -- more flexible
   if vim.fn.has 'win32' ~= 1 then
@@ -135,7 +145,6 @@ end
 
 require 'my_cmds'
 require 'my_keymaps'
---require 'my_nvimcmp'
 
 -- :lua package.loaded['my_statusline'] = nil; require('my_statusline')
 -- :source ~/.config/nvim/lua/my_statusline.lua

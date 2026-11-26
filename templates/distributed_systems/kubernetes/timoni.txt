@@ -46,3 +46,5 @@ timoni build ./my-module -o yaml | yamlfmt -mode stdin > deployment.kyaml
 * 1 million other things, but more abstractions
   like pulumi etc
 * so why more abstractions?
+* better: timoni to control the operator (which what is abstracted away by yaml)
+  - https://timoni.sh/

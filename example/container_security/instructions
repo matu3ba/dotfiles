@@ -11,12 +11,20 @@ Docker Compose
 Docker Swarm
 ?
 
-TODO: slop a zig build + orchestrator system for containers, then rewrite properly.
+idea: slop a zig build + orchestrator system for containers, then rewrite properly.
 * io as effect is cool
 * allocation as effect is cool
 * security as effect is cool
 * virtualization as effect is cool
-* more?
+* Problem: containers have as core problem that "runtime" is abstracting everything
+  on top come various unknown configurations, so in practice you build stuff in
+  your native language ecosystem, ship it and hope for the best.
+* Result: Bottleneck will be always language ecosystem + application config
+  while container build systems are horrible in various ways, the gain is not
+  that essential (since its manual config work anyway).
+  - funnily enough, without replacing all build systems to control
+    configurations for composition, OCI images only compose to the degree
+    configurations can be unified
 
 ==basic_structure
 

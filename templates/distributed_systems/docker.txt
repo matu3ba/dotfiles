@@ -1,4 +1,10 @@
-==usage
+=usage
+=local_backup
+=local_restore
+=tools
+=image_access
+
+=usage
 docker compose up|down|logs|ps
 docker build|ps|pull|push|run|stop
 
@@ -56,11 +62,11 @@ Docker doesn't bypass permisisons unless instructed via --privileged or --user r
 Note the difference between host bindings to local dirs ./kc_backups and kc_data managed by docker runtime.
 * see >docker volume ls
 
-==local_backup (persistent /opt/keycloak/data, backups in kc_backups/)
+=local_backup (persistent /opt/keycloak/data, backups in kc_backups/)
 docker run --name keycloak-run -v kc_data:/opt/keycloak/data -v ./kc_backups:/kc_backups -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:latest start-dev
 # modify keycloak
 docker run --user 1000:$(id -g) --name keycloak-export -v kc_data:/opt/keycloak/data -v ./kc_backups:/kc_backups -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.6.0 export --dir /kc_backups
-==local_restore (persistent /opt/keycloak/data, backups in backups/)
+=local_restore (persistent /opt/keycloak/data, backups in backups/)
 docker run --name kc_restore -v kc_data:/opt/keycloak/data -v ./kc_backups:/opt/keycloak/data/import -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.6.0 start-dev --import-realm
 
 https://www.redhat.com/en/blog/compose-kubernetes-podman
@@ -75,7 +81,7 @@ https://docs.docker.com/guides/go-prometheus-monitoring/application/
 https://docs.docker.com/guides/kube-deploy/
 https://docs.docker.com/reference/compose-file/
 
-==tools
+=tools
 https://oneuptime.com/blog/post/2026-03-18-lint-validate-containerfiles-podman/view
 Installing Hadolint
 hadolint Dockerfile
@@ -112,3 +118,7 @@ podman rmi postgres:16-alpine --force
 podman network rm -f keycloak-master
 podman rm SHA256SUM
 podman network ls
+
+=image_access
+cat ./TOKEN_access_containers | docker login -u access_containers --password-stdin registry-gitlab.domain.com
+docker pull registry-gitlab.domain.com/name/repo:latest

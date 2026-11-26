@@ -41,6 +41,7 @@ Commands with explanation
     o nix (install all dependencies): `nix develop --ignore-environment --keep HOME --command bash --norc`
       - cleaner platforms can probably use more functional shells with: `nix develop`
       - or simpler: `nix develop --ignore-environment --keep HOME --command zig build test --summary all`
+      - neovim tests: `nix develop --command ./scr/checks/nvim.sh`
     o stylua: `cargo install stylua --features lua52`
     o haskell: `shellcheck`
     o llvm-tools: `clang-format`, `clang-tidy`
@@ -66,4 +67,7 @@ https://dwheeler.com/essays/fixing-unix-linux-filenames.html#dashes
 
 ### Handling untrusted data in shell
 
-TODO experiment wrapup of posix shell, bash, fish
+For harmless/practical attacks look at
+* example/attacks/test.fish
+* example/attacks/test.sh
+* missing powershell

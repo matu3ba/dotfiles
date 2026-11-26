@@ -37,7 +37,7 @@
     });
     devShells = forAllSystems (pkgs: {
       default = pkgs.callPackage ./nix/devShell.nix {
-        zig = zig-overlay.packages.${pkgs.stdenv.hostPlatform.system}."0.17.0";
+        zig = zig-overlay.packages.${pkgs.stdenv.hostPlatform.system}.master;
       };
     });
     defaultNix = forAllSystems (pkgs: self.packages.${pkgs.stdenv.hostPlatform.system}.appname);

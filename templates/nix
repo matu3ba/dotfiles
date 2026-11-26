@@ -214,8 +214,11 @@ echo "use nix" > .envrc && direnv allow
 alternative:
 https://github.com/Cloudef/nix-autoenv
 
-Sharing dependencies between default.nix and shell.nix
-TODO ./example/nix
+Sharing dependencies between default.nix, shell.nix, package, flake.nix
+* ./example/nix_project_deps
+* flake usability still terrible (git multi-flake project, flake without git/other VCS etc)
+* code reusability very limited/duplications,
+  for example when seperating network/build with external build system
 
 effortless dev environment changes
 https://cbailey.co.uk/posts/my_usage_of_nix_and_lorri__direnv
@@ -435,7 +438,7 @@ idea: https://ekala-project.github.io/nix-book/ch10-00-nix-workflows.html
 * missing the nix run/shell/develop and nix-shell horrors on env vars, PATH leaking into shell etc
 * https://ekala-project.github.io/nix-book/ch10-07-devenv.html wants to use snix to reuse standard container stuff
 
-TODO: simplify the slop
+Nix Technical Workflows based on slop output.
 
 ### 0. Start here
 - [How Nix / NixOS works](https://nixos.org/guides/how-nix-works/) — shortest official picture of store paths, isolation, and “the OS is also a Nix derivation”.
@@ -485,6 +488,8 @@ If you want one reading order: paper → Nix architecture → module-system tuto
 
 
 1. Local architecture
+https://github.com/composefs/composefs
+https://docs.rs/composefs/latest/composefs/
 * https://lwn.net/Articles/1077052/
   - example for perf problem https://xania.org/202509/cefs
 * https://notes.burke.libbey.me/nix-squashfs/

@@ -5,11 +5,18 @@ const builtin = @import("builtin");
 const testing = std.testing;
 const process = std.process;
 
-//====cmds
-//====packages
-//====formatting
-//====keywords
-//====builtins
+//=tools_common_vs_special
+//=tools_zig-specific
+//=tools_windows
+//=dod
+//=cpu_bound_workloads
+//=io_bound_workloads
+
+//=cmds
+//=packages
+//=formatting
+//=keywords
+//=builtins
 
 // Exclusive Options for handling resource R
 // 1. Either R is acquired and released in main
@@ -18,7 +25,7 @@ const process = std.process;
 // 3. some sort of arena, where a bunch of resources have a single owner, users dont bother cleaning
 // up their resources, and instead the owner does it once at the end
 
-// Tools (common vs special)
+//=tools_common_vs_special
 // kcov [obsolete] - https://github.com/liyu1981/kcov
 // tracy - https://github.com/wolfpld/tracy
 // cova(cli args) - https://github.com/00JCIV00/cova
@@ -48,7 +55,7 @@ const process = std.process;
 // causal profiler inspired by coz - https://github.com/GiuseppeCesarano/pside
 // Issue tracking stored in git, as a Zig library and a drop-in git-issue command. https://github.com/EuroZig/git-native-issuez
 
-// Zig specific
+//=tools_zig-specific
 // dependency as dot file - https://codeberg.org/Der_Teufel/depz
 // dependency visual - https://github.com/haze/zigbo
 // borrow checker/aliasing checking prototype - https://github.com/ityonemo/clr
@@ -77,7 +84,7 @@ const process = std.process;
 // Patterns
 // https://nesbitt.io/2025/12/24/package-managers-keep-using-git-as-a-database.html
 
-// Tools windows
+//=tools_windows
 // raddebugger - https://github.com/EpicGames/raddebugger
 // windbg - http://windbg.info/doc/1-common-cmds.html
 // system analysis tool - https://github.com/winsiderss/systeminformer
@@ -95,7 +102,7 @@ const process = std.process;
 //   replacing dynamic linkage with static https://github.com/allyourcodebase/pipewire
 // * virtual memory allocator design https://tkammer.de/zisp/notes/260817-release.html
 
-//====dod
+//=dod
 // * DOD means cache-effective computing techniques
 // * how to compress and operate on compressed data and when not
 // * memory-bound code (most code execution-bound) aka CPU-bound workloads.
@@ -106,14 +113,14 @@ const process = std.process;
 // - idea once done: dod based type reification examples
 // - idea once done: build system explanation (comptime type safe dod)
 
-//====cpu_bound_workloads
+//=cpu_bound_workloads
 // * parallel processing, multi-threading, SIMD
 // * efficient algos and data structures
 // * offload to hardware (GPU etc)
 // * optimize loops and repititive tasks
 // * vertical scaling can be effective and/or parallelization across machines
 
-//====io_bound_workloads
+//=io_bound_workloads
 // * async I/O, caching, batching, connection pooling, minimize network latency, etc
 // * horizontal scaling can be effective
 // * domains: networking, databases, HFT
@@ -339,7 +346,7 @@ fn debugCwd(alloc: std.mem.Allocator) void {
 const VarT = if (!builtin.is_test) u32 else void;
 threadlocal var v1: VarT = if (!builtin.is_test) 0 else void;
 
-//====cmds
+//=cmds
 // in build.zig use -D (as described in zig build -h)
 // Typical flags: -fwasmtime -fqemu -freference-trace -lc -Dtarget=x86_64-windows-gnu
 // zig build test-standalone -Dtest-filter=childprocess_extrapipe --zig-lib-dir lib
@@ -552,29 +559,28 @@ const windows_utf16_string_literal = struct {
 //     _ = res2;
 // }
 
-// TODO regressed in 0.16.0-dev.11078+53ebfde6b, see https://github.com/ziglang/zig/issues/26056
-// test "100 clients connect to server" {
-//     if (builtin.os.tag == .wasi) return error.SkipZigTest;
-//     const localhost: std.Io.net.IpAddress = try .parseIp4("127.0.0.1", 0);
-//     const io = testing.io;
-//
-//     // wanted
-//     // var server = try localhost.listen(io, .{ .force_nonblocking = true });
-//
-//     var server = try localhost.listen(io, .{});
-//     defer server.deinit(io);
-//
-//     const accept_err = server.accept(io);
-//     try std.testing.expectError(error.WouldBlock, accept_err);
-//
-//     var client_streams: [100]std.Io.net.Stream = undefined;
-//     for (client_streams, 0..) |_, i| {
-//         errdefer for (client_streams[0..i]) |cleanup_stream| cleanup_stream.close(io);
-//         // client_streams[i] = try std.Io.net.tcpConnectToAddress(server.listen_address);
-//         client_streams[i] = try std.Io.net.connect(server.listen_address);
-//     }
-//     defer for (client_streams) |cleanup_stream| cleanup_stream.close();
-// }
+test "100 clients connect to server" {
+    if (builtin.os.tag == .wasi) return error.SkipZigTest;
+    const io = std.testing.io;
+    const localhost: std.Io.net.IpAddress = try .parseIp4("127.0.0.1", 0);
+
+    var server = try localhost.listen(io, .{});
+    defer server.deinit(io);
+
+    var client_streams: [100]std.Io.net.Stream = undefined;
+    for (&client_streams, 0..) |*stream, i| {
+        errdefer for (client_streams[0..i]) |s| s.close(io);
+        stream.* = try server.socket.address.connect(io, .{ .mode = .stream });
+    }
+    defer for (client_streams) |s| s.close(io);
+
+    var server_streams: [100]std.Io.net.Stream = undefined;
+    for (&server_streams, 0..) |*stream, i| {
+        errdefer for (server_streams[0..i]) |s| s.close(io);
+        stream.* = try server.accept(io);
+    }
+    defer for (server_streams) |s| s.close(io);
+}
 
 // test "coercion to return type example" {
 //     var gpa_state = std.heap.GeneralPurposeAllocator(.{ .safety = true }){};
@@ -613,7 +619,7 @@ const windows_utf16_string_literal = struct {
 //     return if (test_error) error.TestError else {};
 // }
 
-//====packages
+//=packages
 // Zig Package System Usage:
 // * 1. Option
 //   * Add url and below hash with correct length, but incorrect content
@@ -762,7 +768,7 @@ test compute_with_error {
     // num = 42;
 }
 
-//====formatting
+//=formatting
 // test "horizontal without a trailing comma" {
 //     std.debug.print("{any}\n", .{.{ 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1 }});
 // }
@@ -906,7 +912,7 @@ test "@hasDecl" {
 
 // setup https://kristoff.it/blog/improving-your-zls-experience/
 
-//====keywords as of 0.16.0-dev.11462+c857fce05
+//=keywords as of 0.16.0-dev.11462+c857fce05
 // addrspace align allowzero and anyframe
 // anytype asm async break callconv
 // catch comptime const continue defer
@@ -919,7 +925,7 @@ test "@hasDecl" {
 // while
 // => 51 keywords; async keywords (await, nosuspend, resume) removed for now
 
-//====builtins as of 0.14.0-dev.6323+862266514
+//=builtins as of 0.14.0-dev.6323+862266514
 // @addrSpaceCast @addWithOverflow @alignCast @alignOf @as
 // @atomicLoad @atomicRmw @atomicStore @bitCast @bitOffsetOf
 // @bitSizeOf @branchHint @breakpoint @mulAdd @byteSwap

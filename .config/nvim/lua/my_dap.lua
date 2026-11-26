@@ -84,7 +84,7 @@ vim.keymap.set('n', ',q', dap.terminate)
 -- vim.keymap.set('n', ',gc', dap.goto_())
 -- vim.keymap.set('n', ',e', function() dapui.eval(nil, { enter = true }) end)
 
--- TODO dap.pause
+-- idea dap.pause
 -- dap.up, dap.down
 -- dap.reverse_continue
 -- dap.focus_frame
@@ -102,11 +102,11 @@ vim.keymap.set('n', '<F3>', dap.step_over)
 vim.keymap.set('n', '<F4>', dap.step_out)
 vim.keymap.set('n', '<F5>', dap.step_back)
 vim.keymap.set('n', '<F12>', dap.restart)
--- TODO: how to get debug position for setting cursor there?
--- TODO: reverse step setup with rr + gdb
--- TODO: wingbd setup, microsoft reverse stepping?
--- TODO: list and clear debug points
--- TODO: SIGINT process under debug and get backtrace etc
+-- idea: how to get debug position for setting cursor there?
+-- idea: reverse step setup with rr + gdb
+-- idea: wingbd setup, microsoft reverse stepping?
+-- idea: list and clear debug points
+-- idea: SIGINT process under debug and get backtrace etc
 
 dap.listeners.before.attach.dapui_config = function() dapui.open() end
 dap.listeners.before.launch.dapui_config = function() dapui.open() end

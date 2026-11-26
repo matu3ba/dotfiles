@@ -32,11 +32,14 @@ return {
           task:finalize(constants.STATUS.FAILURE)
         else
           task.name = 'validate' .. task.name
-          task.cmd = task_list[fin_i].cmd
-          task.cwd = task_list[fin_i].cwd
-          task.env = task_list[fin_i].env
-          self.expected_output = task_list[fin_i].result
-          self.expected_exitcode = task_list[fin_i].exit_code
+          local fin_task = task_list[fin_i]
+          if fin_task then
+            task.cmd = fin_task.cmd
+            task.cwd = fin_task.cwd
+            task.env = fin_task.env
+            self.expected_output = fin_task.result
+            self.expected_exitcode = fin_task.exit_code
+          end
         end
       end,
       ---@return nil|boolean
@@ -47,11 +50,13 @@ return {
         if fin_i == -1 then
           task:finalize(constants.STATUS.FAILURE)
         else
-          if self.expected_output ~= task_list[fin_i].result then
-            -- TODO how to provide reason for exit failure?
+          local fin_task = task_list[fin_i]
+          assert(fin_task ~= nil)
+          if self.expected_output ~= fin_task.result then
+            -- idea how to provide reason for exit failure?
             task:finalize(constants.STATUS.FAILURE)
           end
-          if self.expected_exitcode ~= task_list[fin_i].exit_code then task:finalize(constants.STATUS.FAILURE) end
+          if self.expected_exitcode ~= fin_task.exit_code then task:finalize(constants.STATUS.FAILURE) end
         end
       end,
       ---@param code number The process exit code

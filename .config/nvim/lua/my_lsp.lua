@@ -21,6 +21,15 @@ local aucmd_lsp = vim.api.nvim_create_augroup('aucmds_lsp', { clear = true })
 -- superhtml https://github.com/kristoff-it/superhtml
 -- tofu-ls   https://github.com/opentofu/tofu-ls
 
+-- redhat-developer/yaml-language-server
+-- k8s: yamlls + b0o/SchemaStore.nvim
+-- helm: yamlls + mrjosh/helm-ls
+-- CRDs: datreeio/CRDs-catalog
+-- in-house CRDs: openapi2jsonschema && kubectl get crds -o json
+-- no one really uses: rxbn/kube-schema.nvim
+-- no one really uses: https://github.com/diogo464/kubernetes.nvim
+-- https://oneuptime.com/blog/post/2026-02-09-kubeconform-validate-manifests/view
+
 --==LspInstallationsAndUsage
 
 -- pip(x) install --upgrade ruff
@@ -53,7 +62,7 @@ local aucmd_lsp = vim.api.nvim_create_augroup('aucmds_lsp', { clear = true })
 --   -- 'neocmake', -- neocmakelsp
 -- }
 
--- omnisharp needs also TODO
+-- omnisharp needs also idea
 
 --==PluginChecks
 
@@ -111,7 +120,7 @@ local common_on_attach = function(client, bufnr)
 end
 -- vim.print('capabilities:', capabilities) -- DEBUG
 
--- TODO https://www.reddit.com/r/neovim/comments/17j0p58/clangd_lsp_for_header_files_as_well_as_source_code/
+-- idea https://www.reddit.com/r/neovim/comments/17j0p58/clangd_lsp_for_header_files_as_well_as_source_code/
 -- SHENNANIGAN clang-fmt header reordering enabled by default in the LLVM and Chromium styles
 -- clang-tidy background index clang-fmt? cross file rename
 -- traverses parent dir up to find yaml file .clangd
@@ -212,12 +221,38 @@ vim.lsp.enable 'texlab'
 -- env VIMRUNTIME=(nvim --headless -c 'echo $VIMRUNTIME' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
 -- VIMRUNTIME=(nvim --headless -c 'echo $VIMRUNTIME' -c "qa" 2>&1) emmylua_check --warnings-as-errors .
 
+-- vim.lsp.config('emmylua_ls', { capabilities = common_capabilities, on_attach = common_on_attach })
+-- vim.lsp.config('emmylua_ls', {
+--   on_init = function(client)
+--     -- If the workspace has its own emmylua_ls/lua_ls config file, defer to it.
+--     if client.workspace_folders then
+--       local path = client.workspace_folders[1].name
+--       if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.emmyrc.json') or vim.uv.fs_stat(path .. '/.luarc.json')) then client.config.settings = {} end
+--     end
+--   end,
+--   capabilities = common_capabilities,
+--   on_attach = common_on_attach,
+--   settings = {
+--     emmylua = {
+--       runtime = { version = 'LuaJIT' },
+--       diagnostics = { globals = { 'vim' } },
+--       workspace = {
+--         library = {
+--           vim.env.VIMRUNTIME,
+--           -- For LSP Settings Type Annotations: https://github.com/neovim/nvim-lspconfig#lsp-settings-type-annotations
+--           vim.api.nvim_get_runtime_file('lua/lspconfig', false)[1],
+--         },
+--         -- Or pull in all of 'runtimepath'. May be slower!
+--         -- library = vim.api.nvim_get_runtime_file('', true),
+--       },
+--     },
+--   },
+-- })
 vim.lsp.config('emmylua_ls', {
   on_init = function(client)
-    -- If the workspace has its own emmylua_ls/lua_ls config file, defer to it.
     if client.workspace_folders then
       local path = client.workspace_folders[1].name
-      if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.emmyrc.json') or vim.uv.fs_stat(path .. '/.luarc.json')) then client.config.settings = {} end
+      if vim.uv.fs_stat(path .. '/.emmyrc.json') or vim.uv.fs_stat(path .. '/.luarc.json') then client.config.settings = {} end
     end
   end,
   capabilities = common_capabilities,
@@ -227,13 +262,7 @@ vim.lsp.config('emmylua_ls', {
       runtime = { version = 'LuaJIT' },
       diagnostics = { globals = { 'vim' } },
       workspace = {
-        library = {
-          vim.env.VIMRUNTIME,
-          -- For LSP Settings Type Annotations: https://github.com/neovim/nvim-lspconfig#lsp-settings-type-annotations
-          vim.api.nvim_get_runtime_file('lua/lspconfig', false)[1],
-        },
-        -- Or pull in all of 'runtimepath'. May be slower!
-        -- library = vim.api.nvim_get_runtime_file('', true),
+        library = { vim.env.VIMRUNTIME },
       },
     },
   },
@@ -297,43 +326,26 @@ vim.api.nvim_create_autocmd('LspAttach', {
     -- switch source header in same folder: map <F4> :e %:p:s,.h$,.X123X,:s,.cpp$,.h,:s,.X123X$,.cpp,<CR>
     vim.keymap.set('n', '<leader>sh', ':ClangdSwitchSourceHeader<CR>', opts) -- switch header_source
 
-    -- TODO use different keybindings
-
     --==provided with mini.bracketed
     -- vim.keymap.set('n', '[e', function() vim.diagnostic.goto_prev() end, opts) -- next error
     -- vim.keymap.set('n', ']e', function() vim.diagnostic.goto_next() end, opts) -- previous error
 
-    -- TODO: figure out how to solve this, because this is super annoying
-    -- local bufnr = vim.api.nvim_get_current_buf()
     -- stylua: ignore start
     vim.keymap.set('n', '<leader>rf', function()
-      local params = vim.lsp.util.make_range_params(0, "utf-8")
-      params.context = { only = { "source.fixAll" }, triggerKind = vim.lsp.protocol.CodeActionTriggerKind.Invoked, diagnostics = vim.diagnostic.get(0, { lnum = vim.api.nvim_win_get_cursor(0)[1] - 1 }), }
-      -- results is an array of lsp.CodeAction
-      local diags = vim.lsp.buf_request_sync(0, "textDocument/codeAction", params)
-      if diags then
-        for _, value0 in pairs(diags) do
-          for _, value1 in pairs(value0) do
-            for key2, _ in ipairs(value1) do
-              if key2 > 1 then
-                value1[key2] = nil
-              end
-            end
-            -- for key2, value2 in ipairs(value1) do
-            --   vim.print("key", key2)
-            --   vim.print("value", value2)
-            -- end
+      local picked = false
+      vim.lsp.buf.code_action({
+        apply = true,
+        context = {
+          only = { "source.fixAll" },
+        },
+        filter = function()
+          if picked then
+            return false
           end
-        end
-        --FIXME TODO
-        ---@diagnostic disable-next-line: param-type-mismatch
-        vim.lsp.buf.code_action {
-          context = { diagnostics = unpack(diags), only = { "source.fixAll" }, },
-          apply = true,
-        }
-      end
-      -- vim.print(diags)
-      -- context = { diagnostics = diags, only = { 'source.fixAll', triggerKind = vim.lsp.protocol.CodeActionTriggerKind.Invoked, } },
+          picked = true
+          return true
+        end,
+      })
     end, opts)
     -- stylua: ignore end
 
@@ -481,7 +493,7 @@ blink.setup {
 --     ['<C-d>'] = cmp.mapping.scroll_docs(4),
 --     ['<C-n>'] = cmp.mapping(cmp.mapping.select_next_item()), -- needed for unknown reasons
 --     ['<C-p>'] = cmp.mapping(cmp.mapping.select_prev_item()),
---     -- C-b (back) C-f (forward) for snippet placeholder navigation. TODO not working?
+--     -- C-b (back) C-f (forward) for snippet placeholder navigation. not working?
 --     -- ['<C-t>'] = cmp.mapping.complete({
 --     --     config = {
 --     --       sources = {

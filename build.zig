@@ -57,6 +57,8 @@ pub fn build(b: *std.Build) !void {
     // if (!no_opt_deps) lintCpp(b, run_step);
     // lua-language-server, emmylua_check need VIMRUNTIME, which zig build can not
     // set and isolates from host system. Thus omit lua linting for now.
+    // Additionally, I'm relying on neovim master (newer than nix).
+    // scr/checks/nvim.sh is the workaround.
     // if (!no_opt_deps) lintLua(b, run_step);
     if (!no_opt_deps) lintSh(b, run_step);
     lintZig(b, run_step);
@@ -547,8 +549,7 @@ fn fetch(b: *std.Build, options: struct {
             \\        source_path,
             \\        std.fs.cwd(),
             \\        args[4],
-            \\        // TODO(Zig): https://github.com/ziglang/zig/pull/21555
-            \\        .{ .override_mode = if (builtin.target.os.tag == .macos) 0o777 else null },
+            \\        .{ .override_mode = null },
             \\    );
             \\}
         ),
@@ -631,9 +632,16 @@ const SingleCppFiles = [_][]const u8{
 
 const SingleLuaFiles = [_][]const u8{
     ".config/nvim/init.lua",
+    ".config/nvim/lua/buf0_state.lua",
+    ".config/nvim/lua/buf1_ops.lua",
+    ".config/nvim/lua/buf2_proj.lua",
+    ".config/nvim/lua/buf3_payload.lua",
+    ".config/nvim/lua/buf4_interpret.lua",
+    ".config/nvim/lua/buf5_keys.lua",
     ".config/nvim/lua/dap/my_dap.lua",
     ".config/nvim/lua/dap/my_dap_pickers.lua",
     ".config/nvim/lua/my_aerial.lua",
+    ".config/nvim/lua/my_buf.lua",
     ".config/nvim/lua/my_cmds.lua",
     ".config/nvim/lua/my_dap.lua",
     ".config/nvim/lua/my_fmt.lua",
@@ -645,19 +653,21 @@ const SingleLuaFiles = [_][]const u8{
     ".config/nvim/lua/my_keymaps.lua",
     ".config/nvim/lua/my_lint.lua",
     ".config/nvim/lua/my_lsp.lua",
-    ".config/nvim/lua/my_nvimcmp.lua",
     ".config/nvim/lua/my_oil.lua",
     ".config/nvim/lua/my_opts.lua",
     ".config/nvim/lua/my_over.lua",
     ".config/nvim/lua/my_plugins.lua",
     ".config/nvim/lua/my_statusline.lua",
-    ".config/nvim/lua/my_surround.lua",
+    // ".config/nvim/lua/my_surround.lua",",
     ".config/nvim/lua/my_telesc.lua",
     ".config/nvim/lua/my_treesitter.lua",
     ".config/nvim/lua/my_utils.lua",
+    ".config/nvim/lua/my_visits.lua",
     ".config/nvim/lua/overseer/component/validate.lua",
     ".config/nvim/lua/overseer/template/user/cpp_build.lua",
     ".config/nvim/lua/overseer/template/user/run_script.lua",
+    ".config/nvim/lua/types.lua",
+    "nvim_test_runner.lua",
     "templates/callback.lua",
     "templates/common.lua",
     "templates/min_gitsigns.lua",
@@ -669,17 +679,23 @@ const SingleLuaFiles = [_][]const u8{
 
 const SingleShFiles = [_][]const u8{
     "checkHealth.sh",
+    "ci/aarch64-macos.sh",
+    "ci/x86_64-linux.sh",
     "crosscompiling/entr.sh",
     "crosscompiling/watchFileTouchRm.sh",
     "crosscompiling/zcc.sh",
     "crosscompiling/zcpp.sh",
+    // "example/attacks/test.sh", // idea: make fix attacks to be shellcheck conformant
     // "example/bracketsChecking.sh", // shell piping is cursed
     "example/link/link1.sh",
+    "example/makeWorkTree.sh",
+    "example/nixsudo_workaround/test.sh",
     "example/provenance_miscompilation/cerberus_install.sh",
     "fileBackup.sh",
     "fileRemove.sh",
     "fileRestore.sh",
     "mustcopy/cpfiles.sh",
+    "scr/bLLVM.sh",
     "scr/bWSLZigWinDevKit.sh",
     "scr/bare_git/exec_from_other_worktree.sh",
     "scr/bare_git/getFiles.sh",
@@ -687,14 +703,20 @@ const SingleShFiles = [_][]const u8{
     "scr/bare_git/prepareBuild.sh",
     "scr/bare_git/setupWorktree.sh",
     "scr/basic_ctags.sh",
+    "scr/bench_linux.sh",
     "scr/bisect.sh",
+    "scr/checks/nvim.sh",
     "scr/checkup_git.sh",
+    "scr/clKernels.sh",
     "scr/ctags.sh",
     "scr/deploy.sh",
+    "scr/disk_ids/backupLocal.sh",
     "scr/fZigWinDevKit.sh",
+    "scr/fetchZig.sh",
     "scr/gen_ssh.sh",
     "scr/installNixFlakes.sh",
     "scr/installOverlays.sh",
+    "scr/linux_test_setup.sh",
     "scr/merge_compilercommands.sh",
     "scr/mkVid.sh",
     "scr/restart_pulseaudio.sh",
@@ -707,6 +729,7 @@ const SingleShFiles = [_][]const u8{
     "symlinkUninstall.sh",
     "templates/common.sh",
     "templates/crosscompiling_zig.sh",
+    "templates/distributed_systems/nginx/nginx_repl/test.sh",
     "templates/gdbinit.sh",
     "templates/update_nix_nixos.sh",
 };
@@ -721,9 +744,6 @@ const SingleZigFiles = [_][]const u8{
     // "example/copyhound.zig", // missing dep
     "example/sudo/sudo_shell.zig",
     "example/twoway_typeid.zig",
-    // "example/zigpkg/build.zig",
-    // "example/zigpkg/src/main.zig",
-    // "example/zigpkg/src/root.zig", // zigpkg project
     "scr/sh.zig",
     "templates/common.zig",
     "templates/hacks.zig",

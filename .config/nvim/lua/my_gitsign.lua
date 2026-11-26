@@ -44,7 +44,6 @@ gitsigns.setup {
     map('n', '<leader>htn', gs.toggle_numhl, { desc = 'Toggle numbers' })
     map('n', '<leader>hts', gs.toggle_signs, { desc = 'Toggle signs' })
     map('n', '<leader>htw', gs.toggle_word_diff, { desc = 'Toggle word diff' })
-    -- TODO diffthis with commit selection
     map('n', '<leader>hd', gs.diffthis, { desc = 'Diff this' })
     map('n', '<leader>hD', function() gs.diffthis '~' end, { desc = 'Diff this colored' })
 

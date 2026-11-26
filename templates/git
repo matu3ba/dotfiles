@@ -318,6 +318,12 @@ git update-git-for-windows
 ==versioning
 git tag 0.0.1
 git push --tags
+git tag --list --sort=v:refname --format='%(refname:short) %(objectname) %(contents:subject)' | column -t
+git push origin main --follow-tags
+
+git tag -d v1.0.0
+git push origin --delete v1.0.0
+git push origin --delete refs/tags/v1.0.0
 
 $git describe --tag --always --dirty="+"
 on dirty (non-tagged commit after 0.0.1): 0.0.1-4-gdeadbeef

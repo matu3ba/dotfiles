@@ -25,6 +25,9 @@ return {
   -- only used for plenary.strings.strdisplaywidth
   -- jit => linetabsize_col, but I can not find it in luajit
   -- see https://github.com/nvim-telescope/telescope.nvim/issues/2552
+
+  -- no official plugin guide https://neovim.io/doc/user/lua-plugin/
+
   {
     'marko-cerovac/material.nvim',
     priority = 1000, --<l>ma
@@ -94,7 +97,16 @@ return {
   -- { "AckslD/nvim-neoclip.lua" }, -- setup for macro history + storage (sqlite for persistent storage)?
 
   -- :Screenkey
-  { 'NStefan002/screenkey.nvim', config = function() require('screenkey').setup { clear_after = 300 } end },
+  {
+    'NStefan002/screenkey.nvim',
+    lazy = false,
+    version = 'main',
+    opts = {
+      ---@module 'screenkey'
+      ---@type screenkey.config
+      clear_after = 300,
+    },
+  },
 
   -- default mappings: textobjects: ii, ai, goto: [i,]i
   -- no color support yet: https://github.com/nvim-mini/mini.nvim/issues/99
@@ -194,7 +206,7 @@ return {
   -- usage in my_hydra.lua
   { 'nvim-mini/mini.move' },
 
-  -- TODO jj.nvim by core neovim contributor NicolasGB
+  -- idea jj.nvim by core neovim contributor NicolasGB
   -- :lua print(vim.inspect(require('jj.cmd').log({ revisions = '@', raw_flags = { "--summary" } })))
   -- :lua print(vim.inspect(require('jj.diff')._backends))
 
@@ -229,7 +241,8 @@ return {
   -- * :DiffviewOpen origin/HEAD...HEAD --imply-local
   -- * :DiffviewFileHistory --range=origin/HEAD...HEAD --right-only --no-merges
   -- * :DiffviewFileHistory -g --range=stash
-  -- * https://github.com/sindrets/diffview.nvim/blob/main/USAGE.md
+  -- * :DiffviewClose
+  -- * https://github.com/dlyongemallo/diffview-plus.nvim/blob/main/USAGE.md
   -- * np, nextprev file tab,s-tab cycle
   -- * cycle through diffs for modified files and git rev
   -- merge tools
@@ -243,7 +256,10 @@ return {
   --   <leader>cb: Choose BASE version of conflict.
   --   <leader>ca: Choose all versions of conflict (deletes markers leaving content)
   --   dx: Choose none of versions of conflict (delete conflict region).
-  { 'dlyongemallo/diffview.nvim' },
+  -- * review changes before committing
+  --   git merge --no-commit --no-ff changes
+  --   :DiffviewOpen
+  { 'dlyongemallo/diffview-plus.nvim', version = '*' },
 
   -- idea { "axieax/urlview.nvim" } -- :Telescope urlview
   --requires = { "tpope/vim-repeat" },
@@ -297,11 +313,11 @@ return {
   --==bufferactions
   -- :Minivisits
   -- { 'nvim-mini/mini.visits' },
-  -- TODO add terminal functionality based on now numerous tutorials
+  -- idea once i do repeated testing: add terminal functionality based on now numerous tutorials
   --
   -- blockers of harpoon2 mentioned in my_harpoon.lua
   -- { 'ThePrimeagen/harpoon', branch = 'harpoon2' }
-  { 'matu3ba/harpoon', dev = false }, -- <l> or ; [m|c|s]key=[j|k|l|u|i] mv|mc|mm, :CKey, :CCmd
+  -- { 'matu3ba/harpoon', dev = false }, -- <l> or ; [m|c|s]key=[j|k|l|u|i] mv|mc|mm, :CKey, :CCmd
   -- { 'ThePrimeagen/harpoon' }, -- <l> or ; [m|c|s]key=[j|k|l|u|i] mv|mc|mm, :CKey, :CCmd
   -- { 'matu3ba/libbuf.nvim', dev = false },
   -- any benchmark against nvim-telescope/telescope-fzf-native.nvim ?
@@ -314,6 +330,7 @@ return {
   -- think about design to resolve https://github.com/nvim-telescope/telescope.nvim/issues/647
 
   --<leader> prefix t
+  -- telescope plans to drop plenary dependency https://github.com/nvim-telescope/telescope.nvim/issues/2552
   { 'nvim-telescope/telescope.nvim', dependencies = { 'nvim-lua/plenary.nvim' } },
   { 'natecraddock/telescope-zf-native.nvim', lazy = false }, -- simpler algorithm for matching
   -- { "nvim-telescope/telescope-fzf-native.nvim", build = "make", lazy = false }, -- 1.65x speed of fzf
@@ -340,7 +357,7 @@ return {
   -- { 'jbyuki/ntangle.nvim' },
 
   -- more functionality + tutorial
-  -- TODO https://github.com/vim-scripts/DrawIt slop-code lua translation
+  -- idea once i do more formal modeling: https://github.com/vim-scripts/DrawIt slop-code lua translation
   -- for personal use and/or venn.nvim
   -- https://www.baeldung.com/linux/vim-drawit-ascii-diagrams
   -- { 'jbyuki/venn.nvim', dev = false },
@@ -427,6 +444,18 @@ return {
   -- { 'mizlan/iswap.nvim' }, --:Iswap, as mapping :ISwapWith
   -- block-wise movement and file-local replacements
   -- { 'nvim-treesitter/nvim-treesitter-refactor' },
+  {
+    'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    enabled = vim.fn.has 'nvim-0.12' == 1,
+    lazy = false,
+    build = function()
+      -- or build = ':TSUpdate',
+      vim.env.CC = 'zig cc'
+      vim.env.CXX = 'zig c++'
+      require('nvim-treesitter').update():wait(300000)
+    end,
+  },
 
   -- non-treesitter functionality unnecessary since nvim 0.10
   -- { 'numToStr/Comment.nvim', config = function() require('Comment').setup() end },

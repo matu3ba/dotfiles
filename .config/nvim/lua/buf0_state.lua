@@ -1,4 +1,5 @@
----layer 0: fs operations
+---layer 0: state-handling via fs and buf-based iterator operations
+-- ---@class buf0_state
 local M = {}
 
 ---@param state file state: open file handle (fd)
@@ -46,7 +47,7 @@ end
 -- Iterates file records with layout
 --   shar1(len=16):payload1
 --   shar2(len=16):payload2
----@param fd? file opened file descriptor in binary mode
+---@param fd file opened file descriptor in binary mode
 ---@param start_offset integer start byte offset to start iterating, 0 for file start
 ---@return fun(state: file, ctrl: integer): (next_offset: integer?, offset_sha: integer?, len_sha: integer?, offset_path: integer?, len_path: integer?) iterator_fn iterator fn
 ---@return file fd same file handle
@@ -66,10 +67,7 @@ end
 ---   print(string.format('SHA: %s | Path: %s (Bytes: %d-%d)', raw_sha, raw_path, offset_path, offset_path + len_path))
 --- end
 --- fd:close()
-M.naive_records = function(fd, start_offset)
-  assert(fd, string.format '❌ FAIL: no open fd')
-  return M._naive_records_next, fd, start_offset
-end
+M.naive_records = function(fd, start_offset) return M._naive_records_next, fd, start_offset end
 
 ---@param state string Comlete file content as string buffer
 ---@param curr_offset integer Current 0-based byte offset in buffer (control_value)
@@ -93,10 +91,10 @@ end
 -- Iterates buffer records with layout
 --   shar1(len=16):payload1
 --   shar2(len=16):payload2
----@param buffer string Comlete file content as string buffer
+---@param buffer string Complete file content as string buffer
 ---@param start_offset integer Start 0-byte offset to start iterating in buffer
----@return fun(state: buffer, curr_offset: integer): (next_offset: integer?, offset_sha: integer?, len_sha: integer?, offset_path: integer?, len_path: integer?) records iterator fn
----@return buffer buffer same string buffer
+---@return fun(state: string, curr_offset: integer): (next_offset: integer?, offset_sha: integer?, len_sha: integer?, offset_path: integer?, len_path: integer?) records iterator fn
+---@return string buffer same string buffer
 ---@return integer? start_offset Initial byte-offset for loop start
 ---
 ---@example
@@ -112,10 +110,15 @@ end
 ---   print(string.format('SHA: %s | Path: %s (Bytes: %d-%d)', raw_sha, raw_path, offset_path, offset_path + len_path))
 --- end
 M.records = function(buffer, start_offset)
-  assert(type(buffer) == "string", "❌ FAIL: buffer must be a string")
+  assert(type(buffer) == 'string', '❌ FAIL: buffer must be a string')
   return M._records_next, buffer, start_offset
 end
 
+---@param fd file
+---@param offset integer
+---@param sha string
+---@param payload string
+---@return integer
 M._write_next = function(fd, offset, sha, payload)
   assert(#sha == 16, '')
   local record = sha .. ':' .. payload .. '\n'
@@ -145,7 +148,6 @@ end
 --- offset = write(fd, offset, '2123456789abcde2', '/')
 --- fd:close()
 M.writer = function(fd, start_offset)
-  assert(fd, string.format '❌ FAIL: no open fd')
   fd:seek('set', start_offset)
   return M._write_next, fd, start_offset
 end

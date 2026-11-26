@@ -78,8 +78,14 @@ lint.linters_by_ft = {
   -- See also https://github.com/LuaLS/lua-language-server/wiki/Annotations
   -- lua = { 'luacheck' },
 
-  -- env VIMRUNTIME=(nvim --headless -c 'echo $VIMRUNTIME' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
-  -- VIMRUNTIME=(nvim --headless -c 'echo $VIMRUNTIME' -c "qa" 2>&1) emmylua_check --warnings-as-errors .
+  -- https://github.com/neovim/neovim/blob/master/.emmyrc.json
+  -- VIMRUNTIME=$(nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c "qa" 2>&1) emmylua_check --warnings-as-errors .
+  -- fish: env VIMRUNTIME=(nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+  -- VIMRUNTIME=$(~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+  -- fish: env VIMRUNTIME=(~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+
+  -- plugin path: NVIM_APPNAME=nvim-master ~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.fn.stdpath("data"))' -c 'qa'
+
   nix = { 'statix', 'deadnix' },
   python = { 'ruff' },
   -- # shellcheck disable=SC2016

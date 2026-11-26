@@ -1,0 +1,37 @@
+| Category   | Action                           | New Outlook                              | Classic Outlook                          |
+| ---        | ---                              | ---                                      | ---                                      |
+| Navigation | Cycle panes forward              | `F6` / `Ctrl+Tab`                        | `F6` / `Ctrl+Tab`                        |
+| Navigation | Cycle panes backward             | `Shift+F6` / `Ctrl+Shift+Tab`            | `Shift+F6` / `Ctrl+Shift+Tab`            |
+| Navigation | Next / Previous element          | `Tab` / `Shift+Tab`                      | `Tab` / `Shift+Tab`                      |
+| Navigation | Ribbon key tips                  | `Alt`                                    | `Alt`                                    |
+| Navigation | Mail / Calendar / People / Tasks | `Ctrl+1` / `2` / `3` / `4`               | `Ctrl+1` / `2` / `3` / `4`               |
+| Navigation | Focus Folder list                | `Ctrl+Y`                                 | `Ctrl+6`                                 |
+| Navigation | Go to Inbox / Outbox             | `Ctrl+Shift+I` / `Ctrl+Shift+O`          | `Ctrl+Shift+I` / `Ctrl+Shift+O`          |
+| Navigation | Toggle Folder pane               | `Alt+F1`                                 | `Alt+F1`                                 |
+| Navigation | Search box / Command search      | `Ctrl+E` (`F3`) / `Alt+Q`                | `Ctrl+E` (`F3`) / `Alt+Q`                |
+| Navigation | Shortcut cheat sheet             | `?`                                      | N/A                                      |
+| Reading    | Open / Open in new window        | `Enter` / `Shift+Enter`                  | `Enter` (`Ctrl+O`) / `Enter`             |
+| Reading    | Close item or dialog             | `Esc`                                    | `Esc`                                    |
+| Reading    | Next / Previous message          | `Ctrl+.` / `Ctrl+,`                      | `Ctrl+.` / `Ctrl+,`                      |
+| Reading    | Expand / Collapse thread         | `Right` / `Left`                         | `Right` / `Left`                         |
+| Reading    | Top / Bottom of message          | `Home` / `End`                           | `Home` / `End`                           |
+| Reading    | Zoom in / out / reset            | `Ctrl++` / `Ctrl+-` / `Ctrl+0`           | `Ctrl+Scroll`                            |
+| Mail       | New email                        | `Ctrl+N`                                 | `Ctrl+Shift+M` (`Ctrl+N`)                |
+| Mail       | Reply / Reply All / Forward      | `Ctrl+R` / `Ctrl+Shift+R` / `Ctrl+F`     | `Ctrl+R` / `Ctrl+Shift+R` / `Ctrl+F`     |
+| Mail       | Send / Save draft                | `Ctrl+Enter` / `Ctrl+S`                  | `Alt+S` (`Ctrl+Enter`) / `Ctrl+S`        |
+| Mail       | Sync / Check mail                | `F9`                                     | `F9` / `Ctrl+M`                          |
+| Mail       | Mark Read / Unread               | `Ctrl+Q` / `Ctrl+U`                      | `Ctrl+Q` / `Ctrl+U`                      |
+| Mail       | Delete / Permanent delete        | `Del` (`Ctrl+D`) / `Shift+Del`           | `Del` (`Ctrl+D`) / `Shift+Del`           |
+| Mail       | Archive / Flag / Junk            | `Backspace` / `Insert` / `Ctrl+J`        | `Backspace` / `Insert` / `Ctrl+Alt+J`    |
+| Mail       | Ignore conversation              | `Ctrl+Del`                               | `Ctrl+Del`                               |
+| Mail       | New folder / Move to folder      | `Ctrl+Shift+E` / `Ctrl+Shift+V`          | `Ctrl+Shift+E` / `Ctrl+Shift+V`          |
+| Mail       | Print / Undo                     | `Ctrl+P` / `Ctrl+Z`                      | `Ctrl+P` / `Ctrl+Z`                      |
+| Compose    | Cut / Copy / Paste / Plain paste | `Ctrl+X` / `C` / `V` / `Shift+V`         | `Ctrl+X` / `C` / `V` / `Shift+V`         |
+| Compose    | Bold / Italic / Underline        | `Ctrl+B` / `Ctrl+I` / `Ctrl+U`           | `Ctrl+B` / `Ctrl+I` / `Ctrl+U`           |
+| Compose    | Hyperlink / Bulleted list        | `Ctrl+K` / `Ctrl+Shift+L`                | `Ctrl+K` / `Ctrl+Shift+L`                |
+| Compose    | Align Left / Center / Right      | `Ctrl+L` / `Ctrl+E` / `Ctrl+R`           | `Ctrl+L` / `Ctrl+E` / `Ctrl+R`           |
+| Compose    | Indent / Outdent / Clear format  | `Ctrl+M` / `Ctrl+Shift+M` / `Ctrl+Space` | `Ctrl+M` / `Ctrl+Shift+M` / `Ctrl+Space` |
+| Calendar   | New event / Meeting              | `Ctrl+N`                                 | `Ctrl+Shift+A` / `Ctrl+Shift+Q`          |
+| Calendar   | Day / Work Week / Week / Month   | `Ctrl+Alt+1` / `2` / `3` / `4`           | `Ctrl+Alt+1` / `2` / `3` / `4`           |
+| Calendar   | Previous / Next period           | `Alt+Up` / `Alt+Down`                    | `Alt+PgUp` / `Alt+PgDn`                  |
+| People     | New contact / Search People      | `Ctrl+N` / `F11`                         | `Ctrl+Shift+C` / `F11` (`Ctrl+Shift+B`)  |

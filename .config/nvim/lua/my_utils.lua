@@ -145,10 +145,11 @@ end
 ---@param rhs string
 ---@param opts vim.keymap.set.Opts? Options for the keymap, noremap and silent will be forced to true
 M.keyMap = function(mode, lhs, rhs, opts)
-  opts = vim.deepcopy(opts or {}, true)
-  opts.noremap = true
-  opts.silent = true
-  vim.api.nvim_set_keymap(mode, lhs, rhs, opts)
+  local final_opts = vim.tbl_extend('force', opts or {}, {
+    noremap = true,
+    silent = true,
+  })
+  vim.api.nvim_set_keymap(mode, lhs, rhs, final_opts)
 end
 
 -- Simpler alternative to vim.keymap.set for more direct usage of
@@ -159,10 +160,11 @@ end
 ---@param rhs string
 ---@param opts vim.api.keyset.keymap overwritten noremap, silent to true
 M.bufKeyMap = function(bufnr, mode, lhs, rhs, opts)
-  opts = vim.deepcopy(opts or {}, true)
-  opts.noremap = true
-  opts.silent = true
-  vim.api.nvim_buf_set_keymap(bufnr, mode, lhs, rhs, opts)
+  local final_opts = vim.tbl_extend('force', opts or {}, {
+    noremap = true,
+    silent = true,
+  })
+  vim.api.nvim_buf_set_keymap(bufnr, mode, lhs, rhs, final_opts)
 end
 
 ---@class Shifting
@@ -196,7 +198,7 @@ M.textSelectionShift = function(dir, type_shift)
     -- fallback for headless test runner
     local v_pos = vim.fn.getpos 'v'
     local cur_pos = vim.fn.getpos '.'
-    row = cur_pos[2] - 1
+    row = math.floor(cur_pos[2]) - 1
     start_col = math.min(v_pos[3], cur_pos[3])
     end_col = math.max(v_pos[3], cur_pos[3]) + 1
   else
@@ -277,8 +279,7 @@ M.preserve = function(arguments)
   local line = tup_rowcol[1]
   local col = tup_rowcol[2] -- 0 indexed => use +1
   vim.api.nvim_command(args)
-  local lastline = vim.fn.line '$'
-  -- vim.fn.winrestview(original_cursor)
+  local lastline = vim.api.nvim_buf_line_count(0)
   if line > lastline then line = lastline end
   vim.api.nvim_win_set_cursor(0, { line, col })
 end
@@ -290,7 +291,7 @@ M.dump = function(...)
   return ...
 end
 
--- TODO understand lua print(vim.inspect(package.loaded, { depth = 1 }))
+-- show how loaded modules: :lua print(vim.inspect(package.loaded, { depth = 1 }))
 -- to unload commands, mappings + relevant plugin symbols
 -- https://neovim.discourse.group/t/reload-init-lua-and-all-require-d-scripts/971/15
 M.reloadconfig = function()
@@ -332,8 +333,8 @@ M.makeFileScratch = function(filepath)
   --  end
   --  print(k, ", ", v)
   --end
-  local uri = vim.uri_from_fname(filepath)
-  local bufnr = vim.uri_to_bufnr(uri)
+  local uri = vim.uri.from_fname(filepath)
+  local bufnr = vim.uri.to_bufnr(uri)
   vim.bo[bufnr].bufhidden = ''
   vim.bo[bufnr].buflisted = true
   vim.bo[bufnr].buftype = ''
@@ -538,12 +539,7 @@ end
 --- end line of previous file selection.
 ---@param os_fmt ?string formatting string for os.date(os_fmt)
 M.printOrReplaceOsDate = function(os_fmt)
-  local os_date_str
-  if os_fmt == nil then
-    os_date_str = tostring(os.date())
-  else
-    os_date_str = tostring(os.date(os_fmt))
-  end
+  local os_date_str = tostring(os.date(os_fmt or '%c'))
   local start_end = M.getSelectionForCmd()
   if M.isCursorAtRowOfInterval(start_end) then
     -- print("replace [",start_end[1][1],",", start_end[2][1], "] with", os.date("%Y%m%d"))
@@ -576,7 +572,7 @@ M.joinRemoveBlank = function()
     local nextline_noprepostfix_spacetab = vim.fn.trim(nextline_noprepostfix_space, '\t', 0)
     vim.api.nvim_set_current_line(line_content .. nextline_noprepostfix_spacetab)
   else
-    local line_content = vim.api.nvim_buf_get_lines(0, vstart[2] - 1, vstart[2], true)
+    local line_content = vim.api.nvim_buf_get_lines(0, math.floor(vstart[2]) - 1, vstart[2], true)
     local nextlines = vim.api.nvim_buf_get_lines(0, vstart[2], vend[2], true)
     vim.api.nvim_buf_set_lines(0, vstart[2], vend[2], true, {})
     for i = 1, #nextlines, 1 do
@@ -584,8 +580,8 @@ M.joinRemoveBlank = function()
       nextlines[i] = vim.fn.trim(nextlines[i], '\t', 0)
       line_content[1] = line_content[1] .. nextlines[i]
     end
-    vim.api.nvim_buf_set_lines(0, vstart[2] - 1, vstart[2], true, { line_content[1] })
-    vim.api.nvim_win_set_cursor(vstart[1], { vstart[2], vstart[3] - 1 })
+    vim.api.nvim_buf_set_lines(0, math.floor(vstart[2]) - 1, vstart[2], true, { line_content[1] })
+    vim.api.nvim_win_set_cursor(vstart[1], { vstart[2], math.floor(vstart[3]) - 1 })
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<ESC>', true, false, true), 'n', false)
   end
 end
@@ -712,32 +708,36 @@ end
 -- overwrite text to right with register content
 -- keep_suffix defines, if remaining line suffix should be kept
 M.moveDirectionUntilNonSpaceSymbol = function(direction)
-  local tup_rowcol = vim.api.nvim_win_get_cursor(0) -- [1],[2] = y,x = row,col
-  local crow = tup_rowcol[1]
-  local ccol = tup_rowcol[2] -- 0 indexed => use +1
-  local cchar = vim.api.nvim_get_current_line():sub(ccol + 1, ccol + 1)
-  local first_char = cchar
-  if first_char ~= ' ' then return end
-  -- TODO handle out of bounds for correct jump
+  local crow, ccol = unpack(vim.api.nvim_win_get_cursor(0))
+  local is_space = function(c) return c == ' ' end
+  local cur_line = vim.api.nvim_get_current_line()
+  local char_idx = vim.fn.charidx(cur_line, ccol)
+  if not is_space(vim.fn.strcharpart(cur_line, char_idx, 1)) then return end
+
+  local ok, lines, row_offset, loop_start, loop_end
   if direction == 'up' then
-    while crow > 0 do
-      crow = crow - 1
-      ---@diagnostic disable-next-line: undefined-field
-      cchar = vim.api.nvim_buf_get_lines(0, crow - 1, crow, false):sub(ccol + 1, ccol + 1)
-      if cchar ~= first_char then break end
-    end
+    ok, lines = pcall(vim.api.nvim_buf_get_lines, 0, 0, crow - 1, true)
+    if not ok or not lines or #lines == 0 then return end
+    row_offset, loop_start, loop_end = 0, #lines, 1
   elseif direction == 'down' then
-    local crowcount = vim.api.nvim_buf_line_count(0)
-    while crow < crowcount do
-      crow = crow + 1
-      ---@diagnostic disable-next-line: undefined-field
-      cchar = vim.api.nvim_buf_get_lines(0, crow - 1, crow, false):sub(ccol + 1, ccol + 1)
-      if cchar ~= first_char then break end
-    end
+    ok, lines = pcall(vim.api.nvim_buf_get_lines, 0, crow, vim.api.nvim_buf_line_count(0), true)
+    if not ok or not lines or #lines == 0 then return end
+    row_offset, loop_start, loop_end = crow, 1, #lines
   else
-    print 'invalid direction given'
+    return
   end
-  vim.api.nvim_win_set_cursor(0, { crow, ccol })
+
+  local step = loop_start <= loop_end and 1 or -1
+  for i = loop_start, loop_end, step do
+    local line = lines[i]
+    assert(line, 'must be valid line')
+    local cchar = vim.fn.strcharpart(line, char_idx, 1)
+    if cchar ~= '' and not is_space(cchar) then
+      local target_col = vim.fn.byteidx(lines[i], char_idx)
+      vim.api.nvim_win_set_cursor(0, { row_offset + i, target_col })
+      return
+    end
+  end
 end
 
 -- better replacement: tpope/vim-abolish
