@@ -27,7 +27,8 @@ require 'my_opts'
 -- git clone --filter=blob:none --single-branch https://github.com/folke/lazy.nvim.git $HOME/.local/share/nvim/lazy/lazy.nvim
 -- git clone --filter=blob:none --single-branch https://github.com/folke/lazy.nvim.git $HOME/.local/share/nvim-master/lazy/lazy.nvim
 -- git clone --filter=blob:none --single-branch https://github.com/folke/lazy.nvim.git $HOME/AppData/Local/nvim-data/lazy/lazy.nvim
--- cp -rf $HOME/dotfiles/.config/nvim $HOME/AppData/Local/nvim
+-- cp -rf $HOME/dotfiles/.config/nvim $HOME/.config/nvim
+-- cp -rf $HOME/dotfiles/.config/nvim $HOME/.config/nvim-master
 -- cp -r -fo $HOME\dotfiles\.config\nvim $HOME\AppData\Local
 -- Copy-Item -Recurse -Force -Path $HOME/dotfiles/.config/nvim -Destination $HOME/AppData/Local
 -- :lua print(vim.inspect(vim.api.nvim_list_runtime_paths()))
@@ -109,6 +110,7 @@ else
   require('buf5_keys').setup()
 
   require 'my_telesc' -- more flexible
+  require 'my_fzf' -- faster and more powerful
   if vim.fn.has 'win32' ~= 1 then
     require 'my_jfind' -- faster than telescope
   end

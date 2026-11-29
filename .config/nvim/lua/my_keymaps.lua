@@ -568,6 +568,14 @@ map('n', '<leader>tg', [[<cmd>lua require('telescope.builtin').git_files()<CR>]]
 --.grep_string({ search = vim.fn.input("Grep For > ")})
 map('n', '<leader>ma', [[<cmd>lua require('material.functions').find_style()<CR>]], opts) -- switch material style
 
+--==fzf
+map('n', '<leader>fff', [[<cmd>FzfLua files<CR>]], { desc = 'Find files' })
+map('n', '<leader>fgf', [[<cmd>FzfLua git_files<CR>]], { desc = 'Git files' })
+map('n', '<leader>fgl', [[<cmd>FzfLua live_grep_native<CR>]], { desc = 'Live grep' })
+map('n', '<leader>fgc', [[<cmd>FzfLua git_commits<CR>]], { desc = 'Git commits' })
+map('n', '<leader>fgb', [[<cmd>FzfLua git_bcommits<CR>]], { desc = 'Git buffer commits' })
+map('n', '<leader>fgs', [[<cmd>FzfLua git_status<CR>]], { desc = 'Git status' })
+
 -- stylua: ignore start
 -- telescope leaks memory at cancellation points (unless the query can processes quickly)
 map('n', '<leader>trg', [[<cmd>lua require('telescope.builtin').grep_string { search = vim.fn.expand("<cword>") }<CR>]], opts) -- ripgrep string search

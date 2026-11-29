@@ -55,6 +55,7 @@ add_cmd('CBuf', config_edit .. sep .. 'lua' .. sep .. 'my_buf.lua', {})
 add_cmd('CCmd', config_edit .. sep .. 'lua' .. sep .. 'my_cmds.lua', {})
 add_cmd('CDap', config_edit .. sep .. 'lua' .. sep .. 'my_dap.lua', {})
 add_cmd('CFmt', config_edit .. sep .. 'lua' .. sep .. 'my_fmt.lua', {})
+add_cmd('CFzf', config_edit .. sep .. 'lua' .. sep .. 'my_fzf.lua', {})
 add_cmd('CGdb', config_edit .. sep .. 'lua' .. sep .. 'my_gdb.lua', {})
 add_cmd('CGs', config_edit .. sep .. 'lua' .. sep .. 'my_gitsign.lua', {})
 add_cmd('CHa', config_edit .. sep .. 'lua' .. sep .. 'my_harpoon.lua', {})
@@ -805,6 +806,48 @@ add_cmd('PrintLspClientsOfBuffer', function()
   end
   vim.print(clients)
 end, {})
+
+local standards = {
+  ['c89'] = { '-xc', '-std=c89' },
+  ['c99'] = { '-xc', '-std=c99' },
+  ['c11'] = { '-xc', '-std=c11' },
+  ['c17'] = { '-xc', '-std=c17' },
+  ['c23'] = { '-xc', '-std=c23' },
+  ['c++17'] = { '-xc++', '-std=c++17' },
+  ['c++20'] = { '-xc++', '-std=c++20' },
+  ['c++23'] = { '-xc++', '-std=c++23' },
+}
+
+add_cmd('ClangdGlobal', function(opts)
+  local flags = standards[opts.args]
+  if not flags then
+    vim.notify('Invalid standard: ' .. tostring(opts.args), vim.log.levels.ERROR)
+    return
+  end
+
+  -- update clangd
+  local existing = vim.lsp.config['clangd'] or {}
+  vim.lsp.config(
+    'clangd',
+    vim.tbl_deep_extend('force', existing, {
+      cmd = { 'clangd', '--enable-config=false' },
+      init_options = { fallbackFlags = flags },
+    })
+  )
+  vim.lsp.enable('clangd', false)
+  vim.lsp.enable('clangd', true)
+
+  -- update nvim-lint's clangtidy linter args to match
+  local ok, lint = pcall(require, 'lint')
+  if ok and lint.linters.clangtidy then
+    lint.linters.clangtidy.args = vim.list_extend({ '--quiet', '--' }, flags)
+    lint.try_lint()
+  end
+end, {
+  nargs = 1,
+  desc = 'Set C/C++ standard for clangd and nvim-lint (clangtidy)',
+  complete = function() return vim.tbl_keys(standards) end,
+})
 
 --add_cmd('RunAsTask', function(params)
 --  local bufname = api.nvim_buf_get_name(0)

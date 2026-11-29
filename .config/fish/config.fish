@@ -141,7 +141,13 @@ if status is-interactive
 
   alias l ' ls --color=auto --hyperlink=auto --group-directories-first -h'
   abbr --add -g sus ' systemctl suspend'
-  abbr --add -g rp ' realpath'
+
+  # machine sort: when scripting for machine output, use LC_ALL=C.UTF-8
+  # human sort: when scripting for human output, use LC_ALL=en_US.UTF-8 or the desktop defaults
+  alias msort 'LC_COLLATE=C.UTF-8 sort'
+  alias hsort 'LC_COLLATE=en_US.UTF-8 sort'
+  complete -c msort -w sort
+  complete -c hsort -w sort
 
   # abbr --add -g           via ' {$HOME}/.local/appimages/nvim.appimage'
   # # abbr --add -g          jvia ' firejail {$HOME}/.local/appimages/nvim.appimage'
@@ -157,11 +163,11 @@ if status is-interactive
   # abbr --add -g    templatesa ' {$HOME}/.local/appimages/nvim.appimage "$HOME/dotfiles/templates"'
 
   #abbr --add -g            vi ' {$HOME}/.local/nvim/bin/nvim'
-  abbr --add -g             v ' nvim'
-  abbr --add -g            vi ' nvim'
+  # abbr --add -g             v ' nvim'
+  # abbr --add -g            vi ' nvim'
   # abbr --add -g           jvi ' firejail nvim'
-  abbr --add -g           cvi ' nvim -u NONE'
-  abbr --add -g           dvi ' nvim -u DEFAULT'
+  # abbr --add -g           cvi ' nvim -u NONE'
+  # abbr --add -g           dvi ' nvim -u DEFAULT'
   abbr --add -g        histup ' nvim "/var/log/"' # pacman.log or apt/
   abbr --add -g       aliases ' nvim "$HOME/dotfiles/.config/shells/aliases"'
   abbr --add -g        fishrc ' nvim "$HOME/dotfiles/.config/fish/config.fish"'
@@ -170,14 +176,29 @@ if status is-interactive
   abbr --add -g   aliases_nix ' nvim "$HOME/dotfiles/.config/shells/aliases_nix"'
   abbr --add -g     templates ' nvim "$HOME/dotfiles/templates"'
 
-  # curl -Ss0 zigtar
-  # tar -xf zigtar
-  # ~/my/zig-x86_64-linux-0.17.1/zig build install --prefix ~/.local/nvim-master
-  # test -e ~/.local/nvim-master/bin/nvim && "custom nvim exists"
+  # curl -Ss0 zigtar && tar -xf zigtar
+  # ./scr/fetchZig.sh 0.17.1
+  # ~/my/zig-0.17.1/zig build install --prefix ~/.local/nvim-master
+  # test -e ~/.local/nvim-master/bin/nvim && echo "custom nvim exists"
   # ln -s ~/.config/nvim ~/.config/nvim-master
   # ls -ld ~/.config/nvim-master
-  # rm ~/.config/nvim-master
+  # cleanup: rm ~/.config/nvim-master
   alias nv 'NVIM_APPNAME=nvim-master CC="zig cc" CXX="zig c++" ~/.local/nvim-master/bin/nvim'
+  function ndev-update -d "Serialize basic Nix development shell"
+      nix print-dev-env > .dev-env.sh
+  end
+  function ndev -d "Fast load basic Nix development shell"
+      if not test -f .dev-env.sh; or test flake.nix -nt .dev-env.sh; or test flake.lock -nt .dev-env.sh
+          ndev-update; or return 1
+      end
+
+      if test (count $argv) -eq 0
+          bash -c 'source .dev-env.sh && exec fish'
+      else
+          bash -c 'source .dev-env.sh && exec "$@"' _ $argv
+      end
+  end
+  complete -c ndev -w 'command'
 
   # neovim installation needs manual fixups to remove additional installed parsers, because c and c++ parsers are very broken:
   # rm ~/.local/nvim/lib/nvim/parser/c.so
@@ -451,6 +472,16 @@ if status is-interactive
           sleep 0.1
       end
   end
+
+  #=history
+  # HISTCONTROL=ignorespace/ignoreboth
+  # empty space before command prevents adding command to history
+  # turn off history: fish --private
+  # function fish_should_add_to_history
+  #   # Never save hsort, ssort, or commands containing 'password'
+  #   string match -qr '^(hsort|ssort)\b|password' -- $argv; and return 1
+  #   return 0
+  # end
 
 end
 

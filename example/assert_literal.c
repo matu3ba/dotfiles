@@ -4,54 +4,64 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stdlib.h>
-
-#if (__STDC_VERSION__ >= 201112L) // HAS_C11
-#define STR(x) STR_(x)
-#define STR_(x) #x
-
-#define is_literal(x) ((STR(x))[0] == '"')
-#define assert_literal(x) assert(is_literal(x))
-
-// #define static_assert_literal(x) \
-//   _Static_assert(_Generic(({ x; }), char *: true, default: false), "not a string literal")
-#define static_assert_literal(x)                                                              \
-  do {                                                                                        \
-    _Static_assert(_Generic(({ x; }), char *: true, default: false), "not a string literal"); \
-  } while (false)
+#if (__STDC_VERSION__ >= 199901L) // HAS_C99
+#define STR_IMPL(x) #x
+#define STR(x) STR_IMPL(x)
+#define IS_LITERAL(x) ((STR(x))[0] == '"')
+#define IS_STR_LIT(x) (void)((void)(x), &("" x ""))
 #endif
 
-// C99 string literal check
-#define IS_STR_LIT(x) (void)((void)(x), &("" x ""))
+#if (__STDC_VERSION__ == 199901L) // HAS_C99
+#define ASSERT_LITERAL(x) ((void)sizeof("" x))
+#elif (__STDC_VERSION__ >= 201112L) // HAS_C11
+#define ASSERT_LITERAL(x) assert(IS_LITERAL(x))
+// #define static_assert_literal(x) \
+//   _Static_assert(_Generic(({ x; }), char *: true, default: false), "not a string literal")
 
+// -Wno-gnu-folding-constant -Wno-gnu-statement-expression-from-macro-expansion
+// #define static_assert_literal(x)                                                              \
+//   do {                                                                                        \
+//     _Static_assert(_Generic(({ x; }), char *: true, default: false), "not a string literal"); \
+//   } while (false)
+
+// will fail if someone passes a struct
+#define static_assert_literal(x)                                                             \
+  do {                                                                                       \
+    _Static_assert(_Generic((x) + 0, char *: true, default: false), "not a string literal"); \
+  } while (false)
+
+#endif
+
+/// C99 string literal check
 int main(void) {
   static char const c_programming[] = "c_programming";
-
-#if (__STDC_VERSION__ >= 201112L) // HAS_C11
-  assert_literal("c_programming");
-  static_assert_literal("c_programming");
-
-  //assert_literal(c_programming);
-  //static_assert_literal(c_programming);
-
-  bool is_literal = is_literal("c_programming");
-  bool is_not_literal = is_literal(c_programming);
-  // (void)is_literal;
-  (void)is_not_literal;
+  ASSERT_LITERAL("c_programming"); // NOLINT(misc-static-assert,cert-dcl03-c)
+  IS_STR_LIT("test123");
+  bool is_literal = IS_LITERAL("c_programming");
+  bool is_not_literal = IS_LITERAL(c_programming);
   assert(is_literal);
   assert(!is_not_literal);
 
-  static_assert(is_literal("c_programming"), "no literal, but should be one");
-  static_assert(is_literal("c_programming"), "literal, but should be none");
-#endif
-
   (void)c_programming;
 
+  // fails expectedly:
+  // ASSERT_LITERAL(c_programming);
   // IS_STR_LIT(c_programming);
-  IS_STR_LIT("test123");
 
 #if (__STDC_VERSION__ >= 201112L) // HAS_C11
-  return is_literal("c_programming") ? EXIT_SUCCESS : EXIT_FAILURE;
-  // return is_literal(c_programming) ? EXIT_SUCCESS : EXIT_FAILURE;
+  static_assert_literal("c_programming");
+
+  // fails expectedly:
+  //static_assert_literal(c_programming);
+
+  // -Wno-gnu-folding-constant -Wno-gnu-statement-expression-from-macro-expansion
+  // error: expression is not an integer constant expression; folding it to a constant is a GNU extension
+  // static_assert(IS_LITERAL("c_programming"), "literal");
+#endif
+
+#if (__STDC_VERSION__ >= 199901L) // HAS_C99
+  return IS_LITERAL("c_programming") ? EXIT_SUCCESS : EXIT_FAILURE;
+  // return IS_LITERAL(c_programming) ? EXIT_FAILURE : EXIT_SUCCESS;
 #else
   return 0;
 #endif

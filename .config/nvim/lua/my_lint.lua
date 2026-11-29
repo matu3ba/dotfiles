@@ -50,6 +50,71 @@ if not ok_lint then return end
 -- * codespell (misspells https://github.com/codespell-project/codespell)
 -- * harper (grammar https://github.com/Automattic/harper)
 
+--=emmylua_check
+-- https://github.com/neovim/neovim/blob/master/.emmyrc.json
+-- VIMRUNTIME=$(nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c "qa" 2>&1) emmylua_check --warnings-as-errors .
+-- fish: env VIMRUNTIME=(nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+-- VIMRUNTIME=$(~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+-- fish: env VIMRUNTIME=(~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+-- plugin path: NVIM_APPNAME=nvim-master ~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.fn.stdpath("data"))' -c 'qa'
+
+--==.emmyrc.json not enabled
+-- "runtime": {
+--   "version": "LuaJIT",
+--   "requirePattern": [
+--     "?.lua",
+--     "?/init.lua",
+--     "lua/?.lua",
+--     "lua/?/init.lua"
+--   ]
+-- },
+-- "workspace": {
+--   "library": [
+--     "$VIMRUNTIME",
+--     "~/.local/share/nvim-master/site/pack/core/opt",
+--     {
+--     "path": "~/.local/share/nvim-master/lazy",
+--     "ignoreDir": ["test", "tests", "spec"]
+--     }
+--   ]
+-- },
+-- "diagnostics": {
+--   ..
+--   "disable": [
+--     ..
+--     "missing-global-doc",
+--     "unnecessary-assert",
+--     "require-module-not-visible",
+--     "invert-if",
+--     "preferred-local-alias",
+--     "global-in-non-module"
+--   ],
+--
+--   "severity": {
+--     ..
+--     "code-style-check": "warning",
+--     "invert-if": "warning",
+--     "preferred-local-alias": "warning"
+--     "redefined-local": "warning",
+--     "unnecessary-assert": "warning",
+--     "unnecessary-if": "warning",
+--     "unused": "warning",
+--   }
+-- },
+-- "strict" :{
+--   ..
+--   "requirePath": true,
+-- }
+
+--=luacheck
+-- * slower, but more flexible
+-- luacheck: push ignore
+-- luacheck: pop ignore
+-- luacheck: globals vim
+-- luacheck: no max line length
+-- See also https://github.com/LuaLS/lua-language-server/wiki/Annotations
+-- lua = { 'luacheck' },
+
 lint.linters_by_ft = {
   -- clang14 introduced:
   -- // NOLINTBEGIN
@@ -70,21 +135,6 @@ lint.linters_by_ft = {
   -- Converting to pipx might require to rm ~/.local/bin/deps
   -- fd -e py --max-depth=1 -x ruff check {}
   -- fd -e py --max-depth=1 -x ruff check --fix {}
-
-  -- luacheck: push ignore
-  -- luacheck: pop ignore
-  -- luacheck: globals vim
-  -- luacheck: no max line length
-  -- See also https://github.com/LuaLS/lua-language-server/wiki/Annotations
-  -- lua = { 'luacheck' },
-
-  -- https://github.com/neovim/neovim/blob/master/.emmyrc.json
-  -- VIMRUNTIME=$(nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c "qa" 2>&1) emmylua_check --warnings-as-errors .
-  -- fish: env VIMRUNTIME=(nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
-  -- VIMRUNTIME=$(~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
-  -- fish: env VIMRUNTIME=(~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
-
-  -- plugin path: NVIM_APPNAME=nvim-master ~/.local/nvim-master/bin/nvim --headless -c 'lua io.write(vim.fn.stdpath("data"))' -c 'qa'
 
   nix = { 'statix', 'deadnix' },
   python = { 'ruff' },

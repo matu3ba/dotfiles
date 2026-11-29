@@ -43,11 +43,11 @@ SHENANIGAN checking if c89 or c90 has no macro
 #error "not C89 compatible"
 #endif // (__STDC_VERSION__ >= 199409L)
 #endif // defined(__STDC_VERSION__)
-#else // !defined(__STDC__)
+#else  // !defined(__STDC__)
 #error "not C89 compatible"
 #endif // defined(__STDC__)
 
-#if 0
+#if 0 // NOLINT(readability-avoid-unconditional-preprocessor-if)
 SHENANIGAN There are no fixed typed integers.
 So no inttypes.h and stdint.h
 Missing pile of target dependent pointer sizes to reimplement stdint.h
@@ -99,7 +99,7 @@ void ptrtointtoptr(void) {
   uint16_t alignment = 16;
   uint16_t align_min_1 = alignment - 1;
   void *mem = malloc(1024 + align_min_1);
-  void *ptr = (void *)((((uint64_t)mem) + align_min_1) & ~(uint64_t)align_min_1);
+  void *ptr = (void *)((((uint64_t)mem) + align_min_1) & ~(uint64_t)align_min_1); //NOLINT(performance-no-int-to-ptr)
   printf("0x%llu, 0x%llu\n", (uint64_t)mem, (uint64_t)ptr);
   memset_16aligned(ptr, 0, 1024, alignment);
   free(mem);

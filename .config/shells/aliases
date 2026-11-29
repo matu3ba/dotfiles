@@ -14,6 +14,10 @@
 #==binary_files
 #=resharp
 
+# sane and human sort
+alias ssort='LC_COLLATE=C.UTF-8 sort'
+alias hsort='LC_COLLATE=en_US.UTF-8 sort'
+
 # \time to use gnu time might be bash only
 alias pxcl='pwd | xclip -sel clip -i'
 alias pwcl='pwd | wl-copy'
@@ -100,10 +104,10 @@ alias rwthvpn='sudo openconnect -u jh027527 --passwd-on-stdin --authgroup "RWTH-
 alias       freecad='QT_QPA_PLATFORM="xcb" "$HOME/.local/appimages/FreeCAD.AppImage";'
 alias        viasan='UBSAN_OPTIONS=print_stacktrace=1 ASAN_OPTIONS=log_path=/tmp/nvim_asan ${HOME}/.local/asan_nvim/bin/nvim'
 
-alias           via='${HOME}/.local/appimages/nvim.appimage'
+# alias           via='${HOME}/.local/appimages/nvim.appimage'
 # alias          jvia='firejail ${HOME}/.local/appimages/nvim.appimage'
-alias          cvia='${HOME}/.local/appimages/nvim.appimage -u NONE'
-alias          dvia='${HOME}/.local/appimages/nvim.appimage -u DEFAULT'
+# alias          cvia='${HOME}/.local/appimages/nvim.appimage -u NONE'
+# alias          dvia='${HOME}/.local/appimages/nvim.appimage -u DEFAULT'
 alias        histup='${HOME}/.local/appimages/nvim.appimage "/var/log/"' # pacman.log or apt/
 alias       aliases='${HOME}/.local/appimages/nvim.appimage "$HOME/dotfiles/.config/shells/aliases"'
 alias        bashrc='${HOME}/.local/appimages/nvim.appimage "$HOME/dotfiles/.bashrc"'
@@ -114,11 +118,11 @@ alias   aliases_nix='${HOME}/.local/appimages/nvim.appimage "$HOME/dotfiles/.con
 alias     templates='${HOME}/.local/appimages/nvim.appimage "$HOME/dotfiles/templates"'
 
 alias            nv='NVIM_APPNAME=nvim-master CC="zig cc" CXX="zig c++" ~/.local/nvim-master/bin/nvim'
-alias             v='${HOME}/.local/nvim/bin/nvim'
-alias            vi='${HOME}/.local/nvim/bin/nvim'
+# alias             v='${HOME}/.local/nvim/bin/nvim'
+# alias            vi='${HOME}/.local/nvim/bin/nvim'
 # alias           jvi='firejail ${HOME}/.local/nvim/bin/nvim'
-alias           cvi='${HOME}/.local/nvim/bin/nvim -u NONE'
-alias           dvi='${HOME}/.local/nvim/bin/nvim -u DEFAULT'
+# alias           cvi='${HOME}/.local/nvim/bin/nvim -u NONE'
+# alias           dvi='${HOME}/.local/nvim/bin/nvim -u DEFAULT'
 alias      histupvi='${HOME}/.local/nvim/bin/nvim "/var/log/"' # pacman.log or apt/
 alias     aliasesvi='${HOME}/.local/nvim/bin/nvim "$HOME/dotfiles/.config/shells/aliases"'
 alias      fishrcvi='${HOME}/.local/nvim/bin/nvim "$HOME/dotfiles/.config/fish/config.fish"'
@@ -136,14 +140,14 @@ alias   templatesvi='${HOME}/.local/nvim/bin/nvim "$HOME/dotfiles/templates"'
 # rm ~/.local/nvim/lib/nvim/parser/cpp.so
 alias        fbim='./configure && ${HOME}/dev/git/cpp/mold/build/mold -run make && sudo make install-strip && sudo firecfg && sudo -K'
 alias         fbi='./configure && make && sudo make install-strip && sudo firecfg && sudo -K'
-alias          nb='${HOME}/dev/git/cpp/mold/build/mold -run make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/nvim install'
+# alias          nb='${HOME}/dev/git/cpp/mold/build/mold -run make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/nvim install'
 # alias        nbnj='firejail --noprofile ${HOME}/dev/git/cpp/mold/build/mold -run make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/nvim install'
 # alias      nbnjnm='firejail --noprofile make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/nvim install'
-alias        nbnm='make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/nvim install'
+# alias        nbnm='make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/nvim install'
 # unfortunately mold can still not link clang address sanitizer libraries as they patch libc symbols in a nontrivial way
 #alias      nbasan='CMAKE_EXTRA_FLAGS="-DCMAKE_C_COMPILER=clang -DCLANG_ASAN_UBSAN=1" ${HOME}/dev/git/cpp/mold/build/mold -run make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/asan_nvim install'
 alias      nbasan='CMAKE_EXTRA_FLAGS="-DCMAKE_C_COMPILER=clang -DCLANG_ASAN_UBSAN=1" make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_INSTALL_PREFIX=$HOME/.local/asan_nvim install'
-alias      stylua='stylua --indent-type Spaces --quote-style AutoPreferSingle'
+# alias      stylua='stylua --indent-type Spaces --quote-style AutoPreferSingle'
 #alias     luamake='${HOME}/.local/lua-language-server/3rd/luamake/luamake'
 alias      hbuild='git submodule update --init --recursive --depth 1 && git merge --ff-only origin/master && ${HOME}/dev/git/cpp/mold/build/mold -run cargo install --path helix-term'
 
@@ -301,7 +305,7 @@ alias cpv='rsync -pogbr -hhh --backup-dir=/tmp/rsync -e /dev/null --progress'
 
 # program aliases
 #alias l='exa'
-alias du='dust'
+# alias du='dust'
 alias rgv=' rg --vimgrep --color always'
 alias rgn=' rg --vimgrep'
 alias rgp=' rg -p'

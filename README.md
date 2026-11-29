@@ -41,11 +41,13 @@ Commands with explanation
     o nix (install all dependencies): `nix develop --ignore-environment --keep HOME --command bash --norc`
       - cleaner platforms can probably use more functional shells with: `nix develop`
       - or simpler: `nix develop --ignore-environment --keep HOME --command zig build test --summary all`
-      - neovim tests: `nix develop --command ./scr/checks/nvim.sh`
+      - neovim tests (nvim 0.13 + lua): `nix develop --command ./scr/checks/nvim.sh`
     o stylua: `cargo install stylua --features lua52`
     o haskell: `shellcheck`
     o llvm-tools: `clang-format`, `clang-tidy`
-    o lua: `luacheck`
+  * on Windows to work with exclusion rules of bitdefender
+    o `$env:ZIG_GLOBAL_CACHE_DIR = "C:\dev\zig-global-cache"`
+    o `~\bin\zig build --cache-dir C:\dev\zig-local-cache --prefix C:\dev\zig-out`
 
 ### Usage
 

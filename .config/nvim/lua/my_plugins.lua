@@ -74,12 +74,8 @@ return {
     {
       'saghen/blink.cmp',
       lazy = false,
-      dependencies = 'rafamadriz/friendly-snippets',
       version = '1.*', -- Pin to stable
       build = 'cargo build --release',
-      -- opts_extend. defines list-like tables that will be
-      -- merged by lazy.nvim instead of overwritten
-      -- opts_extend = { "sources.completion.enabled_providers" },
     },
   },
 
@@ -100,7 +96,7 @@ return {
   {
     'NStefan002/screenkey.nvim',
     lazy = false,
-    version = 'main',
+    branch = 'main',
     opts = {
       ---@module 'screenkey'
       ---@type screenkey.config
@@ -326,12 +322,23 @@ return {
   -- ctrl-e, ctrl-a, ctrl-w, ctrl-f, ctrl-b for editing navigation, ctrl-p and ctrl-n for history.
 
   --==finder
+  -- solution: use replacement with lower latency and higher throughput
+  -- minimal and opinionated, not a lot integrations
   -- { 'jake-stewart/jfind.nvim', branch = '2.0' },
-  -- think about design to resolve https://github.com/nvim-telescope/telescope.nvim/issues/647
+  -- huge monorepo search, enormous memory waste due to live index and other design shortcomings
+  -- { 'dmtrKovalenko/fff.nvim' },
+
+  -- { 'ibhagwan/fzf-lua',
+  --   ---@module "fzf-lua"
+  --   ---@type fzf-lua.Config|{}
+  --   opts = { 'max-perf' }
+  -- },
+  { 'ibhagwan/fzf-lua' },
 
   --<leader> prefix t
+  -- problem: design and lua does not scale https://github.com/nvim-telescope/telescope.nvim/issues/647
   -- telescope plans to drop plenary dependency https://github.com/nvim-telescope/telescope.nvim/issues/2552
-  { 'nvim-telescope/telescope.nvim', dependencies = { 'nvim-lua/plenary.nvim' } },
+  { 'nvim-telescope/telescope.nvim', dependencies = { 'nvim-lua/plenary.nvim' } }, -- deprecated
   { 'natecraddock/telescope-zf-native.nvim', lazy = false }, -- simpler algorithm for matching
   -- { "nvim-telescope/telescope-fzf-native.nvim", build = "make", lazy = false }, -- 1.65x speed of fzf
   -- Telescope gh issues author=windwp label=bug search=miscompilation

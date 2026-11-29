@@ -28,8 +28,8 @@ static bool g_stop = false;
 
 // forward declare
 void setnonblocking(int sock);
-void startServer(uint16_t const port, int *listenfd);
-void server_forever(uint16_t const port_poll);
+void start_server(uint16_t port, int *listenfd);
+void server_forever(uint16_t port_poll);
 
 void setnonblocking(int sock) {
   int opt;
@@ -46,7 +46,7 @@ void setnonblocking(int sock) {
   }
 }
 
-void startServer(uint16_t const port, int *listenfd) {
+void start_server(uint16_t const port, int *listenfd) {
   // static char addr_str[NI_MAXHOST];
   int addr_family;
   //int ip_protocol;
@@ -66,15 +66,15 @@ void startServer(uint16_t const port, int *listenfd) {
     exit(1);
   }
   // 1 - on, 0 - off
-  int opt_REUSEADDR = 1;
-  int opt_NODELAY = 1;
-  int st = setsockopt(*listenfd, SOL_SOCKET, SO_REUSEADDR, &opt_REUSEADDR, sizeof(opt_REUSEADDR));
+  int opt_reuseaddr = 1;
+  int opt_nodelay = 1;
+  int st = setsockopt(*listenfd, SOL_SOCKET, SO_REUSEADDR, &opt_reuseaddr, sizeof(opt_reuseaddr));
   if (st < 0) {
     perror("set socket option SO_REUSEADDR failed");
     close(*listenfd);
     exit(1);
   }
-  st = setsockopt(*listenfd, IPPROTO_TCP, TCP_NODELAY, &opt_NODELAY, sizeof(opt_NODELAY));
+  st = setsockopt(*listenfd, IPPROTO_TCP, TCP_NODELAY, &opt_nodelay, sizeof(opt_nodelay));
   if (st < 0) {
     perror("set socket option TCP_NODELAY failed");
     close(*listenfd);
@@ -108,7 +108,7 @@ void server_forever(uint16_t const port_poll) {
   socklen_t addrlen;
   int slot = 0;
   int listenfd;
-  startServer(port_poll, &listenfd);
+  start_server(port_poll, &listenfd);
   printf("Server started %shttp://127.0.0.1:%d%s\n", "\033[92m", port_poll, "\033[0m");
   // Ignore SIGCHLD to avoid zombie threads (this is the default on Posix, see :Man signal-safety)
   signal(SIGCHLD, SIG_IGN);
@@ -194,8 +194,9 @@ void server_forever(uint16_t const port_poll) {
           max_connections = true;
         }
       }
-      if (false == max_connections)
+      if (false == max_connections) {
         clients[slot] = client_tcp;
+      }
     }
 
     // write data
@@ -246,8 +247,9 @@ void server_forever(uint16_t const port_poll) {
           }
           now_slot += 1; // step
           now_slot %= CONNMAX;
-          if (now_slot == slot)
+          if (now_slot == slot) {
             break;
+          }
         }
       } else {
         perror("FAIL: data loss, because insufficient buffer size");

@@ -3,9 +3,9 @@
 
 int isatty(int fd);
 int isatty(int fd) {
-  switch (fd) {
-    case 0: // [[fallthrough]]
-    case 1: // [[fallthrough]]
+  switch (fd) { // NOLINT(bugprone-switch-missing-default-case)
+    case 0:     // [[fallthrough]]
+    case 1:     // [[fallthrough]]
     case 2:
       return 1;
   }

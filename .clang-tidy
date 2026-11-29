@@ -1,4 +1,33 @@
-# SHENNANIGAN useless and annoying warnings, because semantics decrease
-# performance without covering full safety
-# SHENNANIGAN call Windows memcpy_s with destsize < bytecount
-Checks: "-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling"
+# validate: clang-tidy --dump-config ./example/gdb/inf_loop.c -- -std=c99
+Checks:
+  - '-*'
+  - 'bugprone-*'
+  - 'cert-*'
+  - 'clang-analyzer-*'
+  - 'misc-*'
+  - 'performance-*'
+  - 'portability-*'
+  - 'readability-*'
+  - '-bugprone-easily-swappable-parameters'
+  - '-cert-err33-c'
+  # SHENNANIGAN useless and annoying warnings, because semantics decrease
+  # performance without covering full safety
+  # SHENNANIGAN call Windows memcpy_s with destsize < bytecount
+  - '-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
+  - '-misc-include-cleaner'
+  - '-portability-avoid-pragma-once'
+  - '-readability-function-cognitive-complexity'
+  - '-readability-identifier-length'
+  - '-readability-identifier-naming'
+  - '-readability-magic-numbers'
+  - '-readability-use-concise-preprocessor-directives'
+
+WarningsAsErrors: '*'
+
+# check project header, system header are not checked (SystemHeaders: false)
+HeaderFilterRegex: '.*'
+
+CheckOptions:
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

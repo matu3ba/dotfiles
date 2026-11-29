@@ -36,6 +36,7 @@ pub fn build(b: *std.Build) !void {
     // * emmylua-rust
     const no_opt_deps = b.option(bool, "no_opt_deps", "Exclude optional dependencies") orelse false; // -Dno_opt_deps
     const no_cross = b.option(bool, "no_cross", "No cross-compiling to common targets") orelse false; // -Dno_cross
+    const filter = b.option([]const u8, "filter", "Filter files by name");
 
     // mandatory dependencies in $PATH
     // * zig
@@ -53,7 +54,7 @@ pub fn build(b: *std.Build) !void {
 
     // Linter errors are too verbose or config wrongly escaped.
     // TODO provide generated config file as input instead.
-    // if (!no_opt_deps) lintC(b, run_step);
+    if (!no_opt_deps) lintC(b, run_step, filter);
     // if (!no_opt_deps) lintCpp(b, run_step);
     // lua-language-server, emmylua_check need VIMRUNTIME, which zig build can not
     // set and isolates from host system. Thus omit lua linting for now.
@@ -66,21 +67,21 @@ pub fn build(b: *std.Build) !void {
     { // native target
         const native_target_query: std.Target.Query = .{};
         const native_target = b.resolveTargetQuery(native_target_query);
-        buildC(b, native_target, optimize, run_step);
-        buildCpp(b, native_target, optimize, run_step);
+        buildC(b, native_target, optimize, run_step, filter);
+        buildCpp(b, native_target, optimize, run_step, filter);
         if (!no_opt_deps) buildTex(b, run_step);
-        buildZig(b, native_target, optimize, run_step);
+        buildZig(b, native_target, optimize, run_step, filter);
 
         if (!no_opt_deps) testLua(b, run_step);
-        testZig(b, native_target, optimize, run_step);
+        testZig(b, native_target, optimize, run_step, filter);
     }
 
     if (!no_cross) { // cross targets
         for (cross_target_queries) |cross_target_query| {
             const cross_target = b.resolveTargetQuery(cross_target_query);
-            buildC(b, cross_target, optimize, run_step);
-            buildCpp(b, cross_target, optimize, run_step);
-            buildZig(b, cross_target, optimize, run_step);
+            buildC(b, cross_target, optimize, run_step, filter);
+            buildCpp(b, cross_target, optimize, run_step, filter);
+            buildZig(b, cross_target, optimize, run_step, filter);
         }
     }
 }
@@ -105,12 +106,12 @@ fn fmtC(b: *std.Build, run_step: *std.Build.Step) void {
     }
 }
 
-fn lintC(b: *std.Build, run_step: *std.Build.Step) void {
+// clang-tidy --quiet ./example/gdb/inf_loop.c -- -std=c99 -Werror -Weverything -Wno-c++-compat -Wno-unsafe-buffer-usage -Wno-declaration-after-statement -Wno-switch-default
+fn lintC(b: *std.Build, run_step: *std.Build.Step, filter: ?[]const u8) void {
     for (SingleCFiles[0..]) |cfile| {
-        // clang-tidy clang-tidy_flags file -- clang_flags
-        // somehow "--warnings-as-errors='*'" is incorrectly escaped as "--warnings-as-errors='*'"
-        // run_clang_tidy_check also works with "-config={Checks: '*'}"
-        const run_clang_tidy_check = b.addSystemCommand(&.{ "clang-tidy", "--quiet", "--checks=*", "--warnings-as-errors=*" });
+        if (std.mem.find(u8, cfile, filter orelse "") == null) continue;
+        const run_clang_tidy_check = b.addSystemCommand(&.{ "clang-tidy", "--quiet" });
+        run_clang_tidy_check.addPrefixedFileArg("--config-file=", b.path(".clang-tidy"));
         run_clang_tidy_check.addFileArg(b.path(cfile));
         run_clang_tidy_check.addArg("--");
         run_clang_tidy_check.addArgs(&c99_flags);
@@ -124,20 +125,9 @@ fn buildC(
     target: ResolvedTarget,
     optimize: OptimizeMode,
     run_step: *std.Build.Step,
+    filter: ?[]const u8,
 ) void {
-    // Workaround musl detection being broken when using nix.
     const c89flags: []const []const u8 = &(c89_flags ++ cmusl_flag);
-    const c99flags: []const []const u8 = &(c99_flags ++ cmusl_flag);
-    const c11flags: []const []const u8 = &(c11_flags ++ cmusl_flag);
-    const c17flags: []const []const u8 = &(c17_flags ++ cmusl_flag);
-    const c23flags: []const []const u8 = &(c23_flags ++ cmusl_flag);
-    // if (target.result.abi.isMusl()) {
-    //     c89flags = &(c89_flags ++ cmusl_flag);
-    //     c99flags = &(c99_flags ++ cmusl_flag);
-    //     c11flags = &(c11_flags ++ cmusl_flag);
-    //     c17flags = &(c17_flags ++ cmusl_flag);
-    //     c23flags = &(c23_flags ++ cmusl_flag);
-    // }
     const exe_c89_mod = b.createModule(.{
         // C files have root_source_file = null
         .target = target,
@@ -152,66 +142,29 @@ fn buildC(
     });
     run_step.dependOn(&exe_c89.step);
 
-    for (SingleCFiles[0..]) |cfile| {
-        const exe_cdefault_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        });
-        exe_cdefault_mod.addCSourceFile(.{ .file = b.path(cfile) });
-        const exe_cdefault = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cfile)),
-            .root_module = exe_cdefault_mod,
-        });
-        run_step.dependOn(&exe_cdefault.step);
-
-        const exe_c99_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        });
-        exe_c99_mod.addCSourceFile(.{ .file = b.path(cfile), .flags = c99flags });
-        const exe_c99 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cfile)),
-            .root_module = exe_c99_mod,
-        });
-        run_step.dependOn(&exe_c99.step);
-
-        const exe_c11_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        });
-        exe_c11_mod.addCSourceFile(.{ .file = b.path(cfile), .flags = c11flags });
-        const exe_c11 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cfile)),
-            .root_module = exe_c11_mod,
-        });
-        run_step.dependOn(&exe_c11.step);
-
-        const exe_c17_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        });
-        exe_c17_mod.addCSourceFile(.{ .file = b.path(cfile), .flags = c17flags });
-        const exe_c17 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cfile)),
-            .root_module = exe_c17_mod,
-        });
-        run_step.dependOn(&exe_c17.step);
-
-        const exe_c23_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        });
-        exe_c23_mod.addCSourceFile(.{ .file = b.path(cfile), .flags = c23flags });
-        const exe_c23 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cfile)),
-            .root_module = exe_c23_mod,
-        });
-        run_step.dependOn(&exe_c23.step);
+    // Workaround musl detection being broken when using nix.
+    const flag_sets = [_][]const []const u8{
+        &.{},
+        &(c99_flags ++ cmusl_flag),
+        &(c11_flags ++ cmusl_flag),
+        &(c17_flags ++ cmusl_flag),
+        &(c23_flags ++ cmusl_flag),
+    };
+    for (SingleCFiles) |cfile| {
+        if (std.mem.find(u8, cfile, filter orelse "") == null) continue;
+        for (flag_sets) |flags| {
+            const mod = b.createModule(.{
+                .target = target,
+                .optimize = optimize,
+                .link_libc = true,
+            });
+            mod.addCSourceFile(.{ .file = b.path(cfile), .flags = flags, .language = .c });
+            const exe = b.addExecutable(.{
+                .name = std.fs.path.stem(std.fs.path.basename(cfile)),
+                .root_module = mod,
+            });
+            run_step.dependOn(&exe.step);
+        }
     }
 }
 
@@ -244,92 +197,32 @@ fn buildCpp(
     target: ResolvedTarget,
     optimize: OptimizeMode,
     run_step: *std.Build.Step,
+    filter: ?[]const u8,
 ) void {
     // Workaround musl detection being broken when using nix.
-    const cpp14flags: []const []const u8 = &(cpp14_flags ++ cppmusl_flag);
-    const cpp17flags: []const []const u8 = &(cpp17_flags ++ cppmusl_flag);
-    const cpp20flags: []const []const u8 = &(cpp20_flags ++ cppmusl_flag);
-    const cpp23flags: []const []const u8 = &(cpp23_flags ++ cppmusl_flag);
-    const cpp26flags: []const []const u8 = &(cpp26_flags ++ cppmusl_flag);
-    // if (target.result.abi.isMusl()) {
-    //     cpp14flags = &(cpp14_flags ++ cppmusl_flag);
-    //     cpp17flags = &(cpp17_flags ++ cppmusl_flag);
-    //     cpp20flags = &(cpp20_flags ++ cppmusl_flag);
-    //     cpp23flags = &(cpp23_flags ++ cppmusl_flag);
-    //     cpp26flags = &(cpp26_flags ++ cppmusl_flag);
-    // }
+    const flag_sets = [_][]const []const u8{
+        &.{},
+        &(cpp14_flags ++ cppmusl_flag),
+        &(cpp17_flags ++ cppmusl_flag),
+        &(cpp20_flags ++ cppmusl_flag),
+        &(cpp23_flags ++ cppmusl_flag),
+        &(cpp26_flags ++ cppmusl_flag),
+    };
     for (SingleCppFiles[0..]) |cppfile| {
-        const exe_cppdefault_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libcpp = true,
-        });
-        exe_cppdefault_mod.addCSourceFile(.{ .file = b.path(cppfile) });
-        const exe_cppdefault = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
-            .root_module = exe_cppdefault_mod,
-        });
-        run_step.dependOn(&exe_cppdefault.step);
-
-        const exe_cpp14_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libcpp = true,
-        });
-        exe_cpp14_mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = cpp14flags });
-        const exe_cpp14 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
-            .root_module = exe_cpp14_mod,
-        });
-        run_step.dependOn(&exe_cpp14.step);
-
-        const exe_cpp17_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libcpp = true,
-        });
-        exe_cpp17_mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = cpp17flags });
-        const exe_cpp17 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
-            .root_module = exe_cpp17_mod,
-        });
-        run_step.dependOn(&exe_cpp17.step);
-
-        const exe_cpp20_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libcpp = true,
-        });
-        exe_cpp20_mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = cpp20flags });
-        const exe_cpp20 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
-            .root_module = exe_cpp20_mod,
-        });
-        run_step.dependOn(&exe_cpp20.step);
-
-        const exe_cpp23_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libcpp = true,
-        });
-        exe_cpp23_mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = cpp23flags });
-        const exe_cpp23 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
-            .root_module = exe_cpp23_mod,
-        });
-        run_step.dependOn(&exe_cpp23.step);
-
-        const exe_cpp26_mod = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libcpp = true,
-        });
-        exe_cpp26_mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = cpp26flags });
-        const exe_cpp26 = b.addExecutable(.{
-            .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
-            .root_module = exe_cpp26_mod,
-        });
-        run_step.dependOn(&exe_cpp26.step);
+        if (std.mem.find(u8, cppfile, filter orelse "") == null) continue;
+        for (flag_sets) |flags| {
+            const mod = b.createModule(.{
+                .target = target,
+                .optimize = optimize,
+                .link_libcpp = true,
+            });
+            mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = flags, .language = .cpp });
+            const exe = b.addExecutable(.{
+                .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
+                .root_module = mod,
+            });
+            run_step.dependOn(&exe.step);
+        }
     }
 }
 
@@ -352,14 +245,14 @@ fn lintLua(b: *std.Build, run_step: *std.Build.Step) void {
     _ = b; // autofix
     _ = run_step; // autofix
     // for (SingleLuaFiles[0..]) |luafile| {
-    //     const run_luacheck = b.addSystemCommand(&.{ "luacheck", "--no-color", "-q" });
-    //     run_luacheck.addArg(luafile);
+    //     const run_emmlua_check = b.addSystemCommand(&.{ "emmlua_check", "--warnings-as-errors", "." });
+    //     run_emmlua_check.addArg(luafile);
     //     const expected_msg =
     //         \\Total: 0 warnings / 0 errors in 1 file
     //         \\
     //     ;
-    //     run_luacheck.expectStdOutEqual(expected_msg);
-    //     run_step.dependOn(&run_luacheck.step);
+    //     run_emmlua_check.expectStdOutEqual(expected_msg);
+    //     run_step.dependOn(&run_emmlua_check.step);
     // }
     // var env_map = std.process.getEnvMap(b.allocator) catch @panic("OOM");
     // defer env_map.deinit();
@@ -467,8 +360,10 @@ fn buildZig(
     target: ResolvedTarget,
     optimize: OptimizeMode,
     run_step: *std.Build.Step,
+    filter: ?[]const u8,
 ) void {
     for (SingleZigFiles[0..]) |zigfile| {
+        if (std.mem.find(u8, zigfile, filter orelse "") == null) continue;
         const exe_zigfile_mod = b.createModule(.{
             .root_source_file = b.path(zigfile),
             .target = target,
@@ -496,8 +391,10 @@ fn testZig(
     target: ResolvedTarget,
     optimize: OptimizeMode,
     run_step: *std.Build.Step,
+    filter: ?[]const u8,
 ) void {
     for (SingleZigFiles[0..]) |zigfile| {
+        if (std.mem.find(u8, zigfile, filter orelse "") == null) continue;
         const zigfile_unit_tests_mod = b.createModule(.{
             .root_source_file = b.path(zigfile),
             .target = target,
@@ -578,28 +475,34 @@ const c17_flags = [_][]const u8{ "-std=c17", "-Werror", "-Weverything", "-Wno-c+
 const c23_flags = [_][]const u8{ "-std=c23", "-Werror", "-Weverything", "-Wno-c++-compat", "-Wno-unsafe-buffer-usage", "-Wno-declaration-after-statement", "-Wno-switch-default", "-Wno-c++98-compat", "-Wno-pre-c11-compat", "-Wno-pre-c23-compat" };
 
 const SingleCFiles = [_][]const u8{
+    "example/assert_literal.c",
+    "example/clang_extensions.c",
     "example/colors.c",
+    "example/create_appimage/hello_world.c",
     // "example/gdb/adv/catch.c",
     // "example/gdb/adv/dll_injection_unix.c",
     // "example/gdb/adv/dll_injection_win.c",
     // "example/gdb/adv/fn_instrumentation.c",
     // "example/gdb/adv/fn_runtime_patching.c",
     // "example/gdb/adv/ld_preload.c",
-    // "example/gdb/adv/ld_preload_replacements.c", // gdb project
+    // "example/gdb/adv/ld_preload_replacements.c",
     "example/gdb/inf_loop.c",
-    // "example/link/main.c",
-    // "example/link/memcpy.c", // custom link example
-    // "example/memcpy_avx.c", // unsafe pointer arithmetic
+    // "example/link/bar_dep.c",
+    // "example/link/frodo_dep.c",
+    // "example/link/func_dep.c",
+    // "example/link/simplemain.c",
+    // "example/memcpy_avx.c", // too many bizarre errors I'd rather not deal with for now
     "example/opaque.c",
     // "example/openssl_aes.c", // requires -Wpadded to workaround upstream openssl
     "example/operator_precedence.c",
     "example/portable_printf.c",
-    // "example/provenance_miscompilation/extern.c",
-    // "example/provenance_miscompilation/ptr_provenance_miscompilation.c",
+    "example/provenance_miscompilation/extern.c",
+    "example/provenance_miscompilation/ptr_provenance_miscompilation.c",
     "example/sequence_points.c",
     "example/server.c",
-    // "example/util_string.c", // clang-diagnostics security failure
+    // "example/util_string.c", // better use cosmopolitcan libc implementation
     "example/why_clang_tidy.c",
+    "src/slice1.c",
     "templates/common.c",
     // "templates/common_c89.c", // separately tested
     // "templates/flags.c", // no usable code

@@ -27,6 +27,7 @@ test -z "${FUNCNEST}" && export FUNCNEST=100
 ## (you can write some initial letters of the command first).
 bind '"\e[A":history-search-backward'
 bind '"\e[B":history-search-forward'
+# HISTCONTROL=ignorespace/ignoreboth
 
 #------------------------------------------------------------
 

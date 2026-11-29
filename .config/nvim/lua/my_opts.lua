@@ -103,7 +103,7 @@ local function load_options()
   vim.o.cmdheight = 0 -- shortcut vim.o.ch
   vim.o.completeopt = 'menuone,noselect' -- also used with coq_nvim
   --vim.o.completeopt = 'menu,menuone,noselect' --nvim-cmp
-  vim.o.cursorline = true
+  vim.opt.cursorline = true
   -- # EditorConfig as defined in https://EditorConfig.org
   -- root = true
   -- charset = utf-8

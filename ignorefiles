@@ -7,7 +7,6 @@
 /.gitconfig-personal
 /.gitconfig-work
 /.gitignore
-/.luacheckrc
 /Filenamesunsafe
 /LICENSE
 /POSIXunsafe

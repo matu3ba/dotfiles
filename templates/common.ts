@@ -75,6 +75,9 @@
 // }
 // >podman run --rm -v ./client/:/app:z docker.io/library/node:26-alpine sh -c "cd /app && npm ci --verbose && npm run build && tree ."
 
+// integrity checks for angular via
+// * subresourceIntegrity
+
 //=image_container_mount
 // >cat cbuild.angular_website
 // FROM scratch

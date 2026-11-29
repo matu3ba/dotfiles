@@ -1,7 +1,5 @@
 -- Overall, I'm happy with my setup, but I must admit that I feel more productive
 -- debugging inside Visual Studio (typically C++).
--- luacheck: globals vim
--- luacheck: no max line length
 local M = {}
 
 -- https://github.com/rezhaTanuharja/minimalistNVIM.git

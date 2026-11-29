@@ -1,5 +1,3 @@
--- luacheck: globals vim
--- luacheck: no max line length
 for name, url in pairs {
   gitsigns = 'https://github.com/lewis6991/gitsigns.nvim',
   -- ADD OTHER PLUGINS _NECESSARY_ TO REPRODUCE THE ISSUE

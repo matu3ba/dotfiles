@@ -324,7 +324,8 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set('n', 'K', vim.lsp.buf.signature_help, opts)
 
     -- switch source header in same folder: map <F4> :e %:p:s,.h$,.X123X,:s,.cpp$,.h,:s,.X123X$,.cpp,<CR>
-    vim.keymap.set('n', '<leader>sh', ':ClangdSwitchSourceHeader<CR>', opts) -- switch header_source
+    -- LspClangdSwitchSourceHeader requires compile_commands.json or compile_flags.txt, otherwise clangd single-file mode
+    vim.keymap.set('n', '<leader>sh', ':LspClangdSwitchSourceHeader<CR>', opts) -- switch header_source
 
     --==provided with mini.bracketed
     -- vim.keymap.set('n', '[e', function() vim.diagnostic.goto_prev() end, opts) -- next error
@@ -434,6 +435,7 @@ blink.setup {
     -- ['<CR>'] = { 'accept', 'fallback' },
   },
   sources = {
+    -- snippets utilizes snippets from ~/.config/nvim/snippets/
     default = { 'lsp', 'path', 'snippets', 'buffer', 'lazydev' },
     providers = {
       -- dont show LuaLS require statements when lazydev has items

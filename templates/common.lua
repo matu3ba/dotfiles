@@ -1,6 +1,4 @@
 -- Tested with
--- luacheck: globals vim
--- luacheck: no max line length
 -- how to better setup luarocks with luajit without yet another plugin
 
 --=luarocks
@@ -130,5 +128,14 @@ end
 -- https://luals.github.io/wiki/annotations/
 -- https://emmylua.github.io/annotation.html
 -- https://github.com/LuaLS/lua-language-server/issues/980
+
+-- local uv = vim.uv
+-- local fd = uv.fs_open("example.txt", "r", 438)
+-- if fd then
+--     local stat = uv.fs_fstat(fd)
+--     local data = uv.fs_read(fd, stat.size, 0)
+--     uv.fs_close(fd)
+--     print(data) -- Contains the entire file string
+-- end
 
 return M

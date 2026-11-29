@@ -164,35 +164,49 @@ outscope_assert((2 + 2) % 3 == 1);
 #define comptime_assert(expr, msg) static_assert(expr, msg)
 comptime_assert((2 + 2) % 3 == 1, "Whoa dude, you knew!");
 #elif defined(HAS_C11)
-_Static_assert(2 + 2 * 2 == 6, "Lucky guess!?");
+_Static_assert(2 + (2 * 2) == 6, "Lucky guess!?");
 #define outscope_assert(expr) _Static_assert(expr, "")
-outscope_assert(2 + 2 * 2 == 6);
+outscope_assert(2 + (2 * 2) == 6);
 #define comptime_assert(expr, msg) _Static_assert(expr, msg)
 comptime_assert((2 + 2) % 3 == 1, "Whoa dude, you knew!");
+// #else // (!defined(HAS_C23) && !defined(HAS_C11))
+// #pragma clang diagnostic push
+// #pragma clang diagnostic ignored "-Wunused-variable"
+// #pragma clang diagnostic ignored "-Wmissing-variable-declarations"
+// #pragma clang diagnostic ignored "-Wc2y-extensions"
+// #define CONCAT_(prefix, suffix) prefix##suffix
+// #define CONCAT(prefix, suffix) CONCAT_(prefix, suffix)
+// #define outscope_assert(expr)                      \
+//   struct CONCAT(outscope_assert___, __COUNTER__) { \
+//     char outscope_assert[2 * (expr) - 1];          \
+//                                                    \
+//   } CONCAT(outscope_assert___, __COUNTER__)
+// #define inscope_assert(expr)             \
+//   do {                                   \
+//     char inscope_assert[2 * (expr) - 1]; \
+//     (void)inscope_assert;                \
+//   } while (0)
+// #define comptime_assert(expr, msg) outscope_assert(expr)
 #else // (!defined(HAS_C23) && !defined(HAS_C11))
 #pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunused-variable"
-#pragma clang diagnostic ignored "-Wmissing-variable-declarations"
 #pragma clang diagnostic ignored "-Wc2y-extensions"
 #define CONCAT_(prefix, suffix) prefix##suffix
 #define CONCAT(prefix, suffix) CONCAT_(prefix, suffix)
-#define outscope_assert(expr)                      \
-  struct CONCAT(outscope_assert___, __COUNTER__) { \
-    char outscope_assert[2 * (expr) - 1];          \
-                                                   \
-  } CONCAT(outscope_assert___, __COUNTER__)
-#define inscope_assert(expr)             \
-  do {                                   \
-    char inscope_assert[2 * (expr) - 1]; \
-    (void)inscope_assert;                \
+#define outscope_assert(expr) \
+  typedef char CONCAT(outscope_assert___, __COUNTER__)[(2 * ((expr) ? 1 : 0)) - 1] __attribute__((unused))
+#define inscope_assert(expr)                         \
+  do {                                               \
+    char inscope_assert[(2 * ((expr) ? 1 : 0)) - 1]; \
+    (void)inscope_assert;                            \
   } while (0)
 #define comptime_assert(expr, msg) outscope_assert(expr)
+
 outscope_assert(1 < 2);
 comptime_assert(1 < 2, "");
 void prevent_error(void);
 void prevent_error(void) {
   char buf[10];
-  outscope_assert(2 + 2 * 2 == 6);
+  outscope_assert(2 + (2 * 2) == 6);
   outscope_assert(sizeof(buf) == 10);
   comptime_assert(1 < 2, "unused");
   inscope_assert(sizeof(buf) == 10);
@@ -251,8 +265,9 @@ int32_t *errdefer_in_c(void) {
 DEFER_CLEANUP2:
   free(var2);
 
-  if (st == 0)
+  if (st == 0) {
     return var1;
+  }
 
 ERRDEFER_CLEANUP1:
   free(var1);
@@ -285,6 +300,11 @@ ERRDEFER_CLEANUP1:
 // cross-compiling
 // * simple https://github.com/cross-tools
 // * buildroot, yocto
+// https://sparse.docs.kernel.org/en/latest/
+// https://docs.kernel.org/locking/lockdep-design.html
+// https://clang.llvm.org/docs/ThreadSafetyAnalysis.html -Wthread-safety
+// https://fbinfer.com/docs/checker-racerd/
+// * https://fbinfer.com/docs/analyzing-apps-or-projects/
 
 // string handling https://github.com/skullchap/chadstr
 // 2d ui layout library https://github.com/nicbarker/clay
@@ -415,20 +435,21 @@ struct wide_pointer_datalayout {
 #if (defined(__has_feature) && __has_feature(bounds_safety))
 #define __counted_by(T) __attribute__((__counted_by__(T)))
 // ... other bounds annotations
-#else                   // !(defined(__has_feature) && __has_feature(bounds_safety))
-#define __counted_by(T) // defined as nothing
+#else                  // !(defined(__has_feature) && __has_feature(bounds_safety))
+#define _counted_by(T) // defined as nothing
 // ... other bounds annotations
 #endif
 #pragma clang diagnostic pop
 #endif // (defined(__clang__) && defined(HAS_C23))
 
 #if (defined(__clang__) && defined(HAS_C23))
-size_t use_counted_by(char *__counted_by(len) ptr, size_t len);
-size_t use_counted_by(char *__counted_by(len) ptr, size_t len) {
+size_t use_counted_by(const char *_counted_by(len) ptr, size_t len);
+size_t use_counted_by(char const *_counted_by(len) ptr, size_t len) {
   size_t str_len = 0;
   for (size_t i = 0; i < len; i += 1) {
-    if (ptr[i] == 0)
+    if (ptr[i] == 0) {
       break;
+    }
     str_len += 1;
   }
   return str_len;
@@ -465,13 +486,15 @@ size_t getFileSize(char const *file_path);
 size_t getFileSize(char const *file_path) {
   FILE *file = NULLPTR;
   file = fopen(file_path, "rb");
-  if (file == NULLPTR)
+  if (file == NULLPTR) {
     exit(1); // could not open file, better use file handle
-  (void)fseek(file, 0u, SEEK_END);
+  }
+  (void)fseek(file, 0U, SEEK_END);
   long file_size_or_err = ftell(file);
-  if (file_size_or_err < 0)
+  if (file_size_or_err < 0) {
     exit(1); // invalid file size
-  (void)fseek(file, 0u, SEEK_SET);
+  }
+  (void)fseek(file, 0U, SEEK_SET);
   (void)fclose(file);
   return (size_t)file_size_or_err;
 }
@@ -496,12 +519,13 @@ int32_t ptrtointtoptr(void) {
   uint16_t const alignment = 16;
   uint16_t const align_min_1 = alignment - 1;
   void *mem = malloc(1024 + align_min_1);
-  if (mem == NULLPTR)
+  if (mem == NULLPTR) {
     return 1;
+  }
   // C89: void *ptr = (void *)(((INT_WITH_PTR_SIZE)mem+align_min_1) & ~(INT_WITH_PTR_SIZE)align_min_1);
   // ie void *ptr = (void *)(((uint64_t)mem+align_min_1) & ~(uint64_t)align_min_1);
   // offset ptr to next alignment byte boundary
-  void *ptr = (void *)(((uintptr_t)mem + align_min_1) & ~(uintptr_t)align_min_1);
+  void *ptr = (void *)(((uintptr_t)mem + align_min_1) & ~(uintptr_t)align_min_1); // NOLINT(performance-no-int-to-ptr)
   printf("0x%08" PRIXPTR ", 0x%08" PRIXPTR "\n", (uintptr_t)mem, (uintptr_t)ptr);
   memset_16aligned(ptr, 0, 1024, alignment);
   free(mem);
@@ -511,7 +535,7 @@ int32_t ptrtointtoptr(void) {
 // macro NULL = 0 or mingw null
 
 void assert_with_text(void);
-void assert_with_text(void) { assert((1 == 1) && "sometext"); }
+void assert_with_text(void) { assert((1 == 1) && "sometext"); } // NOLINT(misc-static-assert,cert-dcl03-c)
 
 void standard_namespacing(void);
 void standard_namespacing(void) {
@@ -544,12 +568,18 @@ void standard_namespacing(void) {
 #endif // defined(HAS_C11)
 
   switch (sNamespace1.eMode) {
-    case Undefined:
+    case Undefined: {
+      printf("Undefined");
       break;
-    case Mode1:
+    }
+    case Mode1: {
+      printf("Mode1");
       break;
-    case Mode2:
+    }
+    case Mode2: {
+      printf("Mode2");
       break;
+    }
   }
 }
 
@@ -636,7 +666,7 @@ BEGIN_ENUM(OsType){
     // usage
     // getStringOsType(WINBLOWS);
 
-    inline void hash_combine(unsigned long *seed, unsigned long const value);
+    inline void hash_combine(unsigned long *seed, unsigned long value);
 /// taken from boost hash_combine, only ok for <10% of used range, optimized for performance
 inline void hash_combine(unsigned long *seed, unsigned long const value) {
   *seed ^= value + 0x9e3779b9 + (*seed << 6) + (*seed >> 2);
@@ -667,79 +697,89 @@ inline void hash_combine(unsigned long *seed, unsigned long const value) {
 //   315 |       tmps++;
 //       |       ^~~~
 
-int32_t Str_Len(char const *str);
+int32_t str_len(char const *str);
 /// assume: continuous data pointed to by str is terminated with 0x00
-int32_t Str_Len(char const *str) {
-  if (str == NULLPTR)
+int32_t str_len(char const *str) {
+  if (str == NULLPTR) {
     return 0;
+  }
   char const *tmps = str;
-  while (*tmps != 0)
+  while (*tmps != 0) {
     tmps++;
+  }
   return (int32_t)(tmps - str);
 }
 
-void Str_Copy(char const *str, int32_t strlen, char *str2);
+void str_copy(char const *str, int32_t strlen, char *str2);
 /// assume: continuous data pointed by input str terminated with 0x00
 /// assume: str2 has sufficient backed memory size
 /// copy strlen chars from str to str2
-void Str_Copy(char const *str, int32_t strlen, char *str2) {
-  for (int i = 0; i < strlen; i += 1)
+void str_copy(char const *str, int32_t strlen, char *str2) {
+  for (int i = 0; i < strlen; i += 1) {
     str2[i] = str[i];
-}
-
-int32_t Int_CeilDiv(int32_t x, int32_t y);
-/// assume: positive number
-/// assume: x + y does not overflow
-/// computes x/y
-int32_t Int_CeilDiv(int32_t x, int32_t y) { return (x + y - 1) / y; }
-
-// byte-wise dumping somewhat pretty compatible with strlen
-// inline void dumpMemory(const char * memory, size_t size);
-static inline void dumpMemory(char const *memory, size_t size) {
-  if (memory == NULLPTR)
-    return;
-  uint32_t cols = 80;
-  for (uint32_t i = 0; i < size; i += 1) {
-    fprintf(stdout, "%x ", memory[i]);
-    if ((cols + 1) % 2 == 0)
-      fprintf(stdout, " ");
-    if (cols % cols == 0)
-      fprintf(stdout, "\n");
   }
 }
 
-void use_dumpMemory(void);
-void use_dumpMemory(void) {
+int32_t int_ceil_div(int32_t x, int32_t y);
+/// assume: positive number
+/// assume: x + y does not overflow
+/// computes x/y
+int32_t int_ceil_div(int32_t x, int32_t y) { return (x + y - 1) / y; }
+
+// byte-wise dumping somewhat pretty compatible with strlen
+// inline void dumpMemory(const char * memory, size_t size);
+static inline void dump_memory(char const *memory, size_t size) {
+  if (memory == NULLPTR) {
+    return;
+  }
+  uint32_t cols = 80;
+  for (uint32_t i = 0; i < size; i += 1) {
+    fprintf(stdout, "%x ", memory[i]);
+    if ((cols + 1) % 2 == 0) {
+      fprintf(stdout, " ");
+    }
+    if (i % cols == 0) {
+      fprintf(stdout, "\n");
+    }
+  }
+}
+
+void use_dump_memory(void);
+void use_dump_memory(void) {
   char const *some_memory = "some_memory";
-  dumpMemory(some_memory, strlen(some_memory));
+  dump_memory(some_memory, strlen(some_memory));
 
   // options for lower aligned pointers
   // 1. copy around memory etc to get lower aligned pointer to memory
   // 2. copy pointers to print memory
 }
 
-void printBits(int32_t const size, void *const ptr);
+void print_bits(int32_t size, void *ptr);
 // assume: little endian
-void printBits(int32_t const size, void *const ptr) {
-  if (ptr == NULLPTR)
+void print_bits(int32_t const size, void *const ptr) {
+  if (ptr == NULLPTR) {
     return;
+  }
   int status = 0;
   unsigned char *b = (unsigned char *)ptr; // generic pointer (void)
   for (int32_t i = size - 1; i >= 0; i -= 1) {
     for (int32_t j = 7; j >= 0; j -= 1) {
       unsigned char byte = (b[i] >> j) & 1; // shift ->, rightmost bit
       status = printf("%u", byte);
-      if (status < 0)
+      if (status < 0) {
         abort(); // stdlib.h
+      }
     }
     status = printf("%x", b[i]);
-    if (status < 0)
+    if (status < 0) {
       abort();
+    }
   }
   //printf(" ");
   status = puts(""); // write empty string followed by newline
-  if (status < 0)
+  if (status < 0) {
     abort();
+  }
 }
 
 void print_size_t(void);
@@ -794,8 +834,9 @@ void aliasing_loader_clobberd_by_store(int *a, int const *b) {
 
 void noaliasing(int *a, long const *b);
 void noaliasing(int *a, long const *b) {
+  assert(*b >= INT_MIN && *b <= INT_MAX);
   for (int i = 0; i < 10; i += 1) {
-    a[i] += *b;
+    a[i] += (int)*b;
   }
 }
 void noaliasing_with_restrict(int *__restrict__ a, int const *b);
@@ -901,8 +942,9 @@ int no_reinterpret_cast(void) {
   int64_t val;
   // more type safe than reinterpret_cast, because some_vals[1] is a type error
   memcpy(&val, &some_vals[1], 8);
-  if (val != INT64_MIN)
+  if (val != INT64_MIN) {
     return 1;
+  }
   return 0;
 }
 
@@ -930,18 +972,20 @@ int32_t padding(void);
 // Ensure correct storage and padding size for pointers via sizeof.
 int32_t padding(void) {
   struct sStruct1 *str1 = (struct sStruct1 *)malloc(sizeof(struct sStruct1)); // (struct sStruct1 *) for c++ compat
-  if (str1 == NULLPTR)
+  if (str1 == NULLPTR) {
     return 1;
+  }
   str1->a1 = 5;
   free(str1);
   return 0;
 }
 
-void allowed_aliasing(uint16_t *bytes, int32_t len_bytes, uint16_t *lim);
-void allowed_aliasing(uint16_t *bytes, int32_t len_bytes, uint16_t *lim) {
+void allowed_aliasing(uint16_t *bytes, int32_t len_bytes, uint16_t const *lim);
+void allowed_aliasing(uint16_t *bytes, int32_t len_bytes, uint16_t const *lim) {
   for (int i = 0; i < len_bytes; i += 1) {
-    if (bytes == lim)
+    if (bytes == lim) {
       break;
+    }
     bytes[i] = 42;
   }
 }
@@ -972,8 +1016,8 @@ typedef struct structname {
 // https://wiki.sei.cmu.edu/confluence/display/c/INT32-C.+Ensure+that+operations+on+signed+integers+do+not+result+in+overflow
 // slow standard approaches, because microsoft neither supports inline assembly
 
-int testEq(int a, int b);
-int testEq(int a, int b) {
+int test_eq(int a, int b);
+int test_eq(int a, int b) {
   if (a != b) {
     // Prefer __FILE_NAME__ to prevent absolute paths making builds non-reproducible
     fprintf(stderr, "%s:%d got '%d' expected '%d'\n", __FILE__, __LINE__, a, b);
@@ -1009,7 +1053,9 @@ void use_callbacks(void) {
 
   // Using the function pointers
   int32_t result;
-  int32_t i = 20, j = 5, op;
+  int32_t i = 20;
+  int32_t j = 5;
+  int32_t op;
 
   for (op = 0; op < 4; op++) {
     result = callbacks[op](i, j);
@@ -1023,11 +1069,11 @@ void fn_voidptr(void *raw_ptr, uint64_t len) { memset(raw_ptr, 0, len); }
 
 void use_voidptr(void);
 void use_voidptr(void) {
-  char *sVars[] = {
+  char *s_vars[] = {
       "MAIN.bIn_Overflow",
       "MAIN.bIn_Counter",
   };
-  fn_voidptr((void *)sVars[0], strlen(sVars[0]));
+  fn_voidptr((void *)s_vars[0], strlen(s_vars[0]));
 }
 
 // SHENANIGAN standard flag for Windows
@@ -1121,8 +1167,9 @@ void array_pointers(void) {
 
   // multi-dimensional array on heap
   int (*ap3)[9000][9000] = malloc(sizeof(*ap3));
-  if (ap3 != NULLPTR)
+  if (ap3 != NULLPTR) {
     free(ap3);
+  }
 
   // Variable Length Array (on stack)
   int (*ap4)[1000][1000] = malloc(sizeof(*ap4));
@@ -1132,11 +1179,11 @@ void array_pointers(void) {
   }
 
   // alternative (worse to use): 1d array with offsets, piecewise allocation or big fixed array
-  int *arr_1D = (int *)malloc(1000 * 1000 * (sizeof(*arr)));
-  if (arr_1D != NULLPTR) {
-    // arr_1D[1000*i + j] = 10;
+  int *arr_1_d = (int *)malloc((unsigned long)(1000 * 1000) * (sizeof(*arr)));
+  if (arr_1_d != NULLPTR) {
+    // arr_1_d[1000*i + j] = 10;
     // ..
-    free(arr_1D);
+    free(arr_1_d);
   }
 }
 
@@ -1253,11 +1300,13 @@ int32_t flexible_array_member(void) {
   };
   struct FlexibleArrayMember *flex_arr_mem =
       (struct FlexibleArrayMember *)malloc(5 * sizeof(struct FlexibleArrayMember)); // c++ compat
-  if (flex_arr_mem == NULLPTR)
+  if (flex_arr_mem == NULLPTR) {
     return 1;
+  }
   flex_arr_mem->len = 5;
-  for (uint32_t i = 0; i < flex_arr_mem->len; i += 1)
+  for (uint32_t i = 0; i < flex_arr_mem->len; i += 1) {
     flex_arr_mem->arr[i] = 20;
+  }
 
   free(flex_arr_mem);
   return 0;
@@ -1265,7 +1314,8 @@ int32_t flexible_array_member(void) {
 
 void imaginary_cursor_position_in_printf(void);
 void imaginary_cursor_position_in_printf(void) {
-  int pos1, pos2;
+  int pos1;
+  int pos2;
   char const *str_unknown_len = "some_string_here";
   fprintf(stdout, "write %n(%s)%n here\n", &pos1, str_unknown_len, &pos2);
   fprintf(stdout, "%*s\\%*s/\n", pos1, " ", pos2 - pos1 - 2, " ");
@@ -1326,8 +1376,8 @@ struct ImageVLA {
   int32_t height;
   struct Pixel pixels_vla[];
 };
-extern struct ImageVLA ImageVLA;
-struct ImageVLA ImageVLA;
+extern struct ImageVLA image_vla;
+struct ImageVLA image_vla;
 // C11 alignas for correct storage alignment
 // align cast does not exist in contrast to C++ and scope-based
 // type aliasing prevention does neither exist
@@ -1383,11 +1433,11 @@ struct ImageVLA ImageVLA;
 // Use realtime thread with minimal time period to execute, but keep 1 thread at a time, even if taking longer
 // st = timeSetEvent(1, 0, &fnPtr, reinterpret_cast<DWORD_PTR>(this), TIME_PERIODIC | TIME_KILL_SYNCHRONOUS);
 
-int FG_Init(char *errmsg_ptr, int *errmsg_len);
+int fg_init(char *errmsg_ptr, int const *errmsg_len);
 // SHENANIGAN snprintf standard specification has ambiguous phrasing on 0 sentinel
 // In practice implementations unconditionally add 0 sentinel.
 //   if (*errmsg_len > 0) errmsg_ptr[*errmsg_len - 1] = 0x0;
-int FG_Init(char *errmsg_ptr, int *errmsg_len) {
+int fg_init(char *errmsg_ptr, int const *errmsg_len) {
   char const *msg = "balbla";
 
   // int st = snprintf(errmsg_ptr, *errmsg_len, "%s", msg);
@@ -1395,8 +1445,9 @@ int FG_Init(char *errmsg_ptr, int *errmsg_len) {
   // 966 |   int st = snprintf(errmsg_ptr, *errmsg_len, "%s", msg);
   //     |            ~~~~~~~~             ^~~~~~~~~~~
   int st = snprintf(errmsg_ptr, (size_t)*errmsg_len, "%s", msg);
-  if (st > 0)
+  if (st > 0) {
     return 0;
+  }
   return 1;
 }
 
@@ -1575,8 +1626,8 @@ size_t utf8_to_utf16_buflen(uint8_t const *input, size_t input_len) {
   // idea port the zig code
   return 0;
 }
-size_t utf8_to_utf16(uint8_t const *input, size_t input_len, uint16_t *output, size_t output_len);
-size_t utf8_to_utf16(uint8_t const *input, size_t input_len, uint16_t *output, size_t output_len) {
+size_t utf8_to_utf16(uint8_t const *input, size_t input_len, uint16_t const *output, size_t output_len);
+size_t utf8_to_utf16(uint8_t const *input, size_t input_len, uint16_t const *output, size_t output_len) {
   // idea port the zig code
   (void)input;
   (void)input_len;
@@ -1724,8 +1775,8 @@ void enum_class(void) {
   // idea enum class equivalent
 }
 
-void C99use_double_min(void);
-void C99use_double_min(void) {
+void c99use_double_min(void);
+void c99use_double_min(void) {
   // ANSI C: ANSIC_double_min = -FLT_MAX;
   // ANSI C: ANSIC_double_min = -DBL_MAX;
   float float_min = -INFINITY;
@@ -1738,22 +1789,24 @@ void C99use_double_min(void) {
   (void)long_double_min;
 }
 
-static int C99cmp_int(void const *a, void const *b) {
+static int c99cmp_int(void const *a, void const *b) {
   int arg1 = *(int const *)a;
   int arg2 = *(int const *)b;
 
   // required to use -1,0,1 or wrong result is returned
-  if (arg1 < arg2)
+  if (arg1 < arg2) {
     return -1;
-  if (arg1 > arg2)
+  }
+  if (arg1 > arg2) {
     return 1;
+  }
   return 0;
 }
-void C99use_qsort(void);
-void C99use_qsort(void) {
+void c99use_qsort(void);
+void c99use_qsort(void) {
   int ints[] = {-2, 99, 0, -743, 2, INT_MIN, 4};
   size_t size = sizeof ints / sizeof ints[0];
-  qsort(ints, size, sizeof(int), C99cmp_int);
+  qsort(ints, size, sizeof(int), c99cmp_int);
 }
 
 // sorting without C11
@@ -1937,7 +1990,7 @@ void C23_wraparound_operations() {
 // without constexpr fns
 void C23_constexpr();
 void C23_constexpr() {
-  constexpr float fvar = 23.0f;
+  constexpr float fvar = 23.0F;
   constexpr int32_t ivar = 1;
   constexpr char svar[] = "some_text";
   fprintf(stdout, "%f%d%s\n", (double)fvar, ivar, svar);
@@ -1960,7 +2013,7 @@ void C23_constexpr_to_prevent_VLA() {
   for (int i = 0; i < N; ++i) {
     a[i] = true;
   }
-  fprintf(stdout, "%d\n", a[0]);
+  fprintf(stdout, "%d\n", (int)a[0]);
 }
 // bool became a keyword since C17?
 // SHENANIGAN char8_t was added instead of defaulting strings to UTF-8
@@ -1977,7 +2030,7 @@ enum values : uint64_t {
   values_c = 3,             // int
   values_d = 0x1000,        // int
   values_f = 0xFFFFF,       // int
-  values_g,                 // implicit +1, on 16-bit platform upgrades type of constant
+  values_g = values_f + 1,  // explicit +1, on 16-bit platform upgrades type of constant
   values_e = values_g + 24, // current type of g - long or long long to do math and set value to e
   values_i = ULLONG_MAX     // unsigned long or unsigned long long
 };
@@ -1992,11 +2045,13 @@ int32_t C23_complex_generic_selection_on_enum() {
 #include <stdbit.h>
 void C23_stdbit();
 void C23_stdbit() {
-  if (__STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_LITTLE__) {
-    assert(__STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_LITTLE__);
-  } else {
-    assert(__STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_BIG__);
-  }
+#if __STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_LITTLE__
+  static_assert(__STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_LITTLE__);
+#elif __STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_BIG__
+  static_assert(__STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_BIG__);
+#else
+  static_assert(false, "unsupported mixed-endian platform");
+#endif
   //  stdc_popcount
   //  stdc_bit_width
   //  stdc_leading_zeroes/stdc_leading_ones/stdc_trailing_zeros/stdc_trailing_ones

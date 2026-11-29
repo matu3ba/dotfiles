@@ -47,7 +47,7 @@ int main(void) {
   printf("\tPadding:\t%05.2f %.2f %5.2f\n", 1.5, 1.5, 1.5);
   printf("\tScientific:\t%E %e\n", 1.5, 1.5);
   printf("\tHexadecimal:\t%a %A\n", 1.5, 1.5);
-  printf("\tSpecial values:\t0/0=%g 1/0=%g\n", 0.0 / 0.0, 1.0 / 0.0);
+  printf("\tSpecial values:\t0/0=%g 1/0=%g\n", 0.0 / 0.0, 1.0 / 0.0); // NOLINT(misc-redundant-expression)
 
   printf("Largest 32 bit value is %" PRIu64 " or %#" PRIx32 "\n", UINT64_MAX, UINT32_MAX);
 }

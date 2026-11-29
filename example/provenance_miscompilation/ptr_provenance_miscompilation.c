@@ -13,8 +13,9 @@ size_t f(size_t *restrict ptr_to_x) {
   return *p;
 }
 int main(void) {
-  if (f(&x) == 1)
+  if (f(&x) == 1) {
     fprintf(stderr, "panic : p != &x\n");
+  }
 }
 // clang -O0 -Weverything ptr_provenance_miscompilation.c extern.c && ./a.out
 // output:

@@ -13,4 +13,4 @@ if ! test -x "$NVIM_BIN"; then
     printf 'Error: no executable nvim binary found at %s\n' "$NVIM_BIN" >&2
     exit 1
 fi
-VIMRUNTIME=$("$NVIM_BIN" --headless -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .
+VIMRUNTIME=$("$NVIM_BIN" --headless -u NONE -c 'lua io.write(vim.env.VIMRUNTIME)' -c 'qa' 2>&1) emmylua_check --warnings-as-errors .

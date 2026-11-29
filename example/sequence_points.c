@@ -17,14 +17,14 @@ static void simple_sequence_points(void) {
 struct sExample {
   uint32_t a[1];
 };
-static struct sExample create_sExample(void) {
+static struct sExample create_s_example(void) {
   struct sExample res = {{1}};
   return res;
 }
 static int storage_lifetime_footgun(void) {
   // undefined behavior introduced if temporary is missing
   // printf("%x", ++(create_fail().a[0]));
-  struct sExample res = create_sExample();
+  struct sExample res = create_s_example();
   printf("%x", ++(res.a[0]));
   return 0;
 }

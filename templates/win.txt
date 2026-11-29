@@ -31,6 +31,7 @@
 ====kernel
 ====packages
 ====reproducibility
+====bitdefender
 
 ====msvc_location
 Get installation location of msvc c, c++ compiler and linker with batch file:
@@ -675,6 +676,14 @@ pico-process as foundation for WSL1
 ====packages
 Windows Package Manager
 winget install Microsoft.WinDbg
-p
+
 ====reproducibility
 https://boxstarter.org/
+
+====bitdefender
+rightclick on bitdefender icon > Power-User > enter admin password > shell with C:\Program Files\Bitdefender\Endpoint Security\product.console.exe
+AntimalwareOnAccess exclusions add folder=C:\dev\
+AdvancedThreatControl exclusions add folder=C:\dev\
+* changes of policy need GravityZone policy password from central GravityZone Control Center policy
+AntimalwareOnAccess exclusions list
+AdvancedThreatControl exclusions list

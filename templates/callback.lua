@@ -1,4 +1,3 @@
--- luacheck: globals vim
 -- small callback fn by xorg-dogma
 -- Generally speaking, callback can be identified by () after the function argument.
 -- This allows to be called function to be given as arguments.

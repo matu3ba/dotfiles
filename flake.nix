@@ -93,10 +93,19 @@
 # devShells
 # * nix develop --ignore-environment --keep HOME
 # * nix develop --ignore-environment --keep HOME --command bash --norc
+# * serialize shell setup: nix print-dev-env > .dev-env.sh
+# * load in bash (~10ms): bash --rcfile <(cat ~/.bashrc .dev-env.sh 2>/dev/null)
+# * load in fish: bash -c 'source .dev-env.sh && exec fish'
 # checks (checks.${system}.CHECKNAME = ..)
 # * nix flake check -L
 # package builds (packages.${system}.PKGNAME = ..)
 # * nix build .#zig-build-test-all
+# nix-store --gc --print-roots
+# cleanup file, so symlink from /nix/var/nix/gcroots/auto/ points to missing file
+# and so nix-collect-garbage deletes symlink + corresponding /nix/store entries
+# rm .gcroot
+# nix path-info -Sh "$(readlink -- /home/user/dotfiles/.gcroot)"
+# nix path-info -rsSh "$(readlink -- /home/user/dotfiles/.gcroot)"
 
 {
   description = "Smallish NixOS-WSL flake";
@@ -126,9 +135,10 @@
       sharedModule = { pkgs, ... }: {
         # packages maven javaPackages.compiler.openjdk17
         environment.systemPackages = with pkgs; [
-          neovim
           git
           jq
+          jujutsu
+          neovim
         ];
 
         documentation.enable = true;
@@ -188,7 +198,6 @@
     in
     {
 
-      # luaPackages.luacheck, lua-language-server
       # nixd
       devShells.${system}.default = pkgs.mkShellNoCC {
         name = "dotfiles ci";
@@ -241,6 +250,13 @@
         ];
         # buildInputs = [ zig-flake.packages.${system}.nightly ]; # (cross-)compilation
         buildInputs = [ zigPatched ]; # (cross-)compilation
+        shellHook = ''
+          if command -v nix-store >/dev/null 2>&1; then
+            if [ "$(readlink -f .gcroot 2>/dev/null)" != "${zigPatched}" ]; then
+              nix-store --add-root .gcroot --indirect -r "${zigPatched}" >/dev/null
+            fi
+          fi
+        '';
       };
       packages.${system}.zig-build-test-all =
         pkgs.runCommandLocal "zig-build-test-all"
@@ -469,8 +485,11 @@
                         EDITOR = "nvim";
                       };
                       packages = [
+                        pkgs.bat
+                        pkgs.delta
                         pkgs.fd
                         pkgs.fish
+                        pkgs.fzf
                         pkgs.ripgrep
                         pkgs.tree-sitter
                       ];
