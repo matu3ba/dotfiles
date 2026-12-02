@@ -1,0 +1,39 @@
+Tri-Layer Bisimulation Co-Refinement (TL-BCR) / Trace-Mediated Bidirectional Bisimulation (TMBB)
+is a closed-loop verification
+architecture that maintains bidirectional behavioral bisimulation across
+concrete executions, lifted symbolic traces, and a dynamically adapting formal
+model—using real runs to prune infeasible model states while solving backward
+along mutated CFG branches to synthesize concrete inputs/schedules for
+unexplored paths.
+Probably editor guided incremental TMBB is the holy grail of incremental verification,
+since the editor can track code changes based on files+functions to binary-level instructions
+deltas, so only the necessary subset of code must be re-analyzed.
+It is likely that we end up with agent-integration via change edit requests handled
+by the editor based on external execution and analysis, but it is not super clear
+how such an editor server or protocol would look like.
+
+Domains
+1 concrete domain / data domain
+2 symbolic trace domain
+3 formal abstract model
+
+Refinement Operators
+* upward calibration
+* downward coverage synthesis
+* horizontal editor incrementality
+
+• Veil gives you the strongest interactive sync/protocol loop (#simulate concrete runs ↔ sat trace symbolic queries ↔ UPDR invariant synthesis), but it lives strictly at the high-level transition-system layer with no lowering to real systems data structures or machine binaries.
+• Lean-MLIR gives you rock-solid symbolic IR refinement, but it stops at LLVM/MLIR dialects without native binary semantics or concrete execution trace lifting.
+• LNSym / sail-riscv-lean give you true binary-level semantics and concrete-to-symbolic hardware co-simulation, but they have zero high-level sync/protocol automation or backward concolic solving.
+
+Closing the LLVM/MLIR → Binary Gap (Lean-MLIR + LNSym / Sail)
+
+Nobody has fused Veil's interactive trace/invariant loop, Lean-MLIR's IR
+refinement, and LNSym/Sail's binary co-simulation into a single cohesive
+language yet. Today, you have to compose them manually inside Lean 4—or build
+the glue layer yourself if you want that full vertical Data <-> Symbolic <->
+Formal <-> Binary loop in one tool.
+
+* Active Merge: lean-mlir + LNSym + sail-riscv-lean
+  - https://github.com/th0rgal/turbo-lean
+* &Truth is building stuff for Veil to solve exactly that
