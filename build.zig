@@ -4,7 +4,7 @@ const ResolvedTarget = std.Build.ResolvedTarget;
 const OptimizeMode = std.builtin.OptimizeMode;
 
 // zig build test --summary all
-// zig build test -Dno_opt_deps -Dno_cross --summary all
+// zig build test -Dno_opt_deps -Dno_cross -Dfilter=templates/common.cpp --summary all
 pub fn build(b: *std.Build) !void {
     const optimize: std.builtin.OptimizeMode = b.standardOptimizeOption(.{});
     // lang |fmt|lint|anal|build|test
@@ -52,10 +52,8 @@ pub fn build(b: *std.Build) !void {
     // clang-tidy version in CI too old, so disable it to prevent errors
     // and use local clang-tidy without "unsafe buffer access" errors.
 
-    // Linter errors are too verbose or config wrongly escaped.
-    // TODO provide generated config file as input instead.
     if (!no_opt_deps) lintC(b, run_step, filter);
-    // if (!no_opt_deps) lintCpp(b, run_step);
+    if (!no_opt_deps) lintCpp(b, run_step, filter);
     // lua-language-server, emmylua_check need VIMRUNTIME, which zig build can not
     // set and isolates from host system. Thus omit lua linting for now.
     // Additionally, I'm relying on neovim master (newer than nix).
@@ -143,12 +141,12 @@ fn buildC(
     run_step.dependOn(&exe_c89.step);
 
     // Workaround musl detection being broken when using nix.
-    const flag_sets = [_][]const []const u8{
-        &.{},
-        &(c99_flags ++ cmusl_flag),
-        &(c11_flags ++ cmusl_flag),
-        &(c17_flags ++ cmusl_flag),
-        &(c23_flags ++ cmusl_flag),
+    const flag_sets = [_]struct { []const u8, []const []const u8 }{
+        .{ "default", &.{} },
+        .{ "c99", &(c99_flags ++ cmusl_flag) },
+        .{ "c11", &(c11_flags ++ cmusl_flag) },
+        .{ "c17", &(c17_flags ++ cmusl_flag) },
+        .{ "c23", &(c23_flags ++ cmusl_flag) },
     };
     for (SingleCFiles) |cfile| {
         if (std.mem.find(u8, cfile, filter orelse "") == null) continue;
@@ -158,9 +156,9 @@ fn buildC(
                 .optimize = optimize,
                 .link_libc = true,
             });
-            mod.addCSourceFile(.{ .file = b.path(cfile), .flags = flags, .language = .c });
+            mod.addCSourceFile(.{ .file = b.path(cfile), .flags = flags[1], .language = .c });
             const exe = b.addExecutable(.{
-                .name = std.fs.path.stem(std.fs.path.basename(cfile)),
+                .name = b.fmt("{s} {s}", .{ flags[0], std.fs.path.stem(std.fs.path.basename(cfile)) }),
                 .root_module = mod,
             });
             run_step.dependOn(&exe.step);
@@ -180,14 +178,15 @@ fn fmtCpp(b: *std.Build, run_step: *std.Build.Step) void {
 }
 
 // see also lintC
-fn lintCpp(b: *std.Build, run_step: *std.Build.Step) void {
-    for (SingleCppFiles[0..]) |cfile| {
-        // clang-tidy clang-tidy_flags file -- clang_flags
-        // run_clang_tidy_check also works with "-config={Checks: '*'}"
-        const run_clang_tidy_check = b.addSystemCommand(&.{ "clang-tidy", "--quiet", "--checks=*", "--warnings-as-errors=*" });
-        run_clang_tidy_check.addArg(cfile);
+fn lintCpp(b: *std.Build, run_step: *std.Build.Step, filter: ?[]const u8) void {
+    for (SingleCppFiles[0..]) |cppfile| {
+        if (std.mem.find(u8, cppfile, filter orelse "") == null) continue;
+        const run_clang_tidy_check = b.addSystemCommand(&.{ "clang-tidy", "--quiet" });
+        run_clang_tidy_check.addPrefixedFileArg("--config-file=", b.path(".clang-tidy"));
+        run_clang_tidy_check.addFileArg(b.path(cppfile));
         run_clang_tidy_check.addArg("--");
-        run_clang_tidy_check.addArgs(&cpp14_flags);
+        run_clang_tidy_check.addArgs(&cpp17_flags);
+        run_clang_tidy_check.expectExitCode(0);
         run_step.dependOn(&run_clang_tidy_check.step);
     }
 }
@@ -200,13 +199,12 @@ fn buildCpp(
     filter: ?[]const u8,
 ) void {
     // Workaround musl detection being broken when using nix.
-    const flag_sets = [_][]const []const u8{
-        &.{},
-        &(cpp14_flags ++ cppmusl_flag),
-        &(cpp17_flags ++ cppmusl_flag),
-        &(cpp20_flags ++ cppmusl_flag),
-        &(cpp23_flags ++ cppmusl_flag),
-        &(cpp26_flags ++ cppmusl_flag),
+    const flag_sets = [_]struct { []const u8, []const []const u8 }{
+        .{ "default", &.{} },
+        .{ "cpp17", &(cpp17_flags ++ cppmusl_flag) },
+        .{ "cpp20", &(cpp20_flags ++ cppmusl_flag) },
+        .{ "cpp23", &(cpp23_flags ++ cppmusl_flag) },
+        .{ "cpp26", &(cpp26_flags ++ cppmusl_flag) },
     };
     for (SingleCppFiles[0..]) |cppfile| {
         if (std.mem.find(u8, cppfile, filter orelse "") == null) continue;
@@ -216,9 +214,9 @@ fn buildCpp(
                 .optimize = optimize,
                 .link_libcpp = true,
             });
-            mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = flags, .language = .cpp });
+            mod.addCSourceFile(.{ .file = b.path(cppfile), .flags = flags[1], .language = .cpp });
             const exe = b.addExecutable(.{
-                .name = std.fs.path.stem(std.fs.path.basename(cppfile)),
+                .name = b.fmt("{s} {s}", .{ flags[0], std.fs.path.stem(std.fs.path.basename(cppfile)) }),
                 .root_module = mod,
             });
             run_step.dependOn(&exe.step);
@@ -511,7 +509,6 @@ const SingleCFiles = [_][]const u8{
 
 // zig c++ flags
 const cppmusl_flag = [_][]const u8{"-Wno-disabled-macro-expansion"};
-const cpp14_flags = [_][]const u8{ "-std=c++14", "-Werror", "-Weverything", "-Wno-c++98-compat-pedantic", "-Wno-unsafe-buffer-usage", "-Wno-switch-default" };
 const cpp17_flags = [_][]const u8{ "-std=c++17", "-Werror", "-Weverything", "-Wno-c++98-compat-pedantic", "-Wno-unsafe-buffer-usage", "-Wno-switch-default" };
 const cpp20_flags = [_][]const u8{ "-std=c++20", "-Werror", "-Weverything", "-Wno-c++98-compat-pedantic", "-Wno-c++20-compat", "-Wno-unsafe-buffer-usage", "-Wno-switch-default" };
 const cpp23_flags = [_][]const u8{ "-std=c++23", "-Werror", "-Weverything", "-Wno-c++98-compat-pedantic", "-Wno-c++20-compat", "-Wno-unsafe-buffer-usage", "-Wno-switch-default" };

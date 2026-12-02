@@ -6,10 +6,11 @@
 #include <span>
 namespace sc = std::chrono;
 
-static int sum(std::span<int const> const v) {
+int sum(std::span<int const> const v) {
   int total = 0;
-  for (auto x : v)
+  for (auto x : v) {
     total += x;
+  }
   return total;
 }
 

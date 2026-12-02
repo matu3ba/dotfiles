@@ -75,6 +75,7 @@ add_cmd('CSu', config_edit .. sep .. 'lua' .. sep .. 'my_surround.lua', {})
 add_cmd('CTel', config_edit .. sep .. 'lua' .. sep .. 'my_telesc.lua', {})
 add_cmd('CTre', config_edit .. sep .. 'lua' .. sep .. 'my_treesitter.lua', {})
 add_cmd('CUtil', config_edit .. sep .. 'lua' .. sep .. 'my_utils.lua', {})
+add_cmd('CMDiag', config_edit .. sep .. 'lua' .. sep .. 'my_multidiag.lua', {})
 
 local lazy_packs_dir_edit = 'edit ' .. vim.fn.stdpath 'data'
 add_cmd('DLazy', lazy_packs_dir_edit .. sep .. 'lazy/', {})
@@ -377,7 +378,7 @@ add_cmd('QFsetRange', function(opts) QFsetRange(opts.line1, opts.line2) end, { r
 local QFsetValidPaths = function(l1, l2)
   if l1 == 0 or l2 == 0 then error 'Invalid buffer lines provided to QFsetValidPaths' end
   local current_buf = 0
-  local lines = api.nvim_buf_get_lines(current_buf, l1, l2, false)
+  local lines = api.nvim_buf_get_lines(current_buf, l1 - 1, l2, false)
   for i, l in ipairs(lines) do
     if not vim.uv.fs_stat(l) then
       vim.print(i, l, 'not existing')

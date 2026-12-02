@@ -12,6 +12,7 @@ static_assert(HAS_CPP17, "use HAS_CPP17 macro");
 #include <iostream>
 #include <string>
 
+namespace {
 // template <typename Ty>
 // concept can_create_string_from = requires(Ty t1) {
 //     static_cast<std::string>(t1);
@@ -20,18 +21,18 @@ static_assert(HAS_CPP17, "use HAS_CPP17 macro");
 // concept can_create_wstring_from = requires(Ty t1) {
 //     static_cast<std::wstring>(t1);
 // };
-
 template<typename Ty> using can_create_string_from = std::is_convertible<Ty, std::string>;
 
 template<typename Ty> using can_create_wstring_from = std::is_convertible<Ty, std::wstring>;
-
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunneeded-member-function"
 struct SString {
   operator std::string();
 };
-
-template<typename Ty> void print(Ty t1) {
+#pragma clang diagnostic pop
+template<typename Ty> void print(const Ty &t1) {
   if constexpr (can_create_string_from<Ty>::value) {
-    std::string s1(t1);
+    std::string const &s1(t1);
     fprintf(stdout, "stringable %s\n", s1.c_str());
   }
   // does not cover s3 and s4 for both std::string and std::wstring
@@ -48,7 +49,7 @@ template<typename Ty> void print(Ty t1) {
   // Neither does cover char8_t, char16_t and char32_t
 }
 
-static int32_t test_string_construction() {
+int32_t test_string_construction() {
   std::cout << std::boolalpha;
   std::cout << can_create_string_from<std::string>::value << "\n";
   std::cout << can_create_string_from<std::string &>::value << "\n";
@@ -58,9 +59,9 @@ static int32_t test_string_construction() {
   // std::cout << can_create_string_from<bool> << "\n"; // no conversion
   // std::cout << can_create_string_from<int> << "\n"; // no conversion
 
-  std::string s1 = "s1";
+  std::string const s1 = "s1";
   print(s1);
-  std::string s2 = "s2";
+  std::string const s2 = "s2";
   std::string const &ref_s2 = s2;
   std::string const &const_ref_s2 = s2;
   print(ref_s2);
@@ -69,7 +70,7 @@ static int32_t test_string_construction() {
   print(cstr_s3);
   char const *cstr_s4 = "s4";
   print(cstr_s4);
-  char *mut_cstr_s4 = const_cast<char *>(cstr_s4);
+  char const *mut_cstr_s4 = const_cast<char *>(cstr_s4);
   print(mut_cstr_s4);
 
   return 0;
@@ -84,7 +85,7 @@ struct SWString {
   operator std::wstring();
 };
 
-static int32_t test_wstring_construction() {
+int32_t test_wstring_construction() {
   // _setmode(_fileno(stdout), _O_U16TEXT);
   std::cout << std::boolalpha;
   std::cout << can_create_wstring_from<std::wstring>::value << "\n";
@@ -116,6 +117,7 @@ static int32_t test_wstring_construction() {
   return 0;
 }
 #endif // defined(_WIN32)
+} // namespace
 
 int main() {
   test_string_construction();

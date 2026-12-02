@@ -108,6 +108,7 @@ else
   require 'my_utils'
   -- require 'my_buf'
   require('buf5_keys').setup()
+  require 'my_multidiag'
 
   require 'my_telesc' -- more flexible
   require 'my_fzf' -- faster and more powerful

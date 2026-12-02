@@ -1,4 +1,4 @@
-static_assert(__cplusplus >= 201402L, "require c++14 for sanity");
+static_assert(__cplusplus >= 201703L, "require c++17 for some sanity");
 
 // tldr;
 // Purpose of C++ is linear types, operator overloading and kernels for the
@@ -268,10 +268,10 @@ static_assert(__cplusplus >= 201402L, "require c++14 for sanity");
 // lvalue |  xvalue  | prvalue
 // xvalue can be reused, meaning location arbitrary
 
-#if (__cplusplus >= 201402L)
-#define HAS_CPP14 1
-static_assert(HAS_CPP14, "use HAS_CPP14 macro");
-#endif
+// #if (__cplusplus >= 201402L)
+// #define HAS_CPP14 1
+// static_assert(HAS_CPP14, "use HAS_CPP14 macro");
+// #endif
 #if (__cplusplus >= 201703L)
 #define HAS_CPP17 1
 static_assert(HAS_CPP17, "use HAS_CPP17 macro");
@@ -298,6 +298,7 @@ static_assert(HAS_CPP26, "use HAS_CPP26 macro");
 
 #include <cassert>
 // #include <cmath> // nan
+#include <cstddef>
 #include <cstdint> // std::uintptr_t
 #include <cstdio>  // fprintf
 #include <cstring> // C++ has no string split method, so use strtok() or strsep()
@@ -320,19 +321,22 @@ static_assert(HAS_CPP26, "use HAS_CPP26 macro");
 #include <sstream>   // std::stringstream
 #include <stdexcept> // std::runtime_error
 #include <string>
-#include <utility> // std::true_type
+#include <type_traits> // trait helpers
+#include <utility>     // std::true_type
 #include <vector>
-
 #if defined(HAS_CPP17)
+#include <charconv> // std::from_chars
 #include <string_view>
 #endif // defined(HAS_CPP17)
 #if defined(HAS_CPP20)
 #include <concepts> // NOLINT
 // https://stackoverflow.com/questions/57402464/is-c20-char8-t-the-same-as-our-old-char
-static_assert(std::is_same_v<unsigned char, char8_t> == false, "char8_t not distinct type; has C semantics");
+static_assert(!std::is_same_v<unsigned char, char8_t>, "char8_t not distinct type; has C semantics");
 #endif // defined(HAS_CPP20)
 #if defined(HAS_CPP23)
 #include <expected>
+#include <flat_map>
+#include <flat_set>
 #include <print>
 #endif // defined(HAS_CPP23)
 
@@ -377,11 +381,19 @@ static_assert(std::is_same_v<unsigned char, char8_t> == false, "char8_t not dist
 //         std::cout << message;         \
 //     }
 
+#pragma clang diagnostic push // Wunused
+#pragma clang diagnostic ignored "-Wunneeded-internal-declaration"
+#pragma clang diagnostic ignored "-Wunneeded-member-function"
+#pragma clang diagnostic ignored "-Wunused"
+#pragma clang diagnostic ignored "-Wunused-member-function"
+#pragma clang diagnostic ignored "-Wunused-template"
+namespace {
 void default_init_vector();
 void default_init_vector() {
-  int const num_elems = 20;
-  int const default_val = 10;
-  std::vector<int32_t> vect(num_elems, default_val); // default initialize vector
+  std::size_t const num_elems = 20;
+  int32_t const default_val = 10;
+  std::vector<int32_t> const vect(num_elems, default_val); // default initialize vector
+  (void)vect;
 }
 
 void custom_search();
@@ -443,11 +455,11 @@ void enum_to_string_example() {
 // better enums via enum class
 void enum_class_example();
 void enum_class_example() {
-  enum class Loc {
+  enum class Loc : std::uint8_t {
     Abs,
     Rel,
   };
-  Loc loc1 = Loc::Rel;
+  Loc const loc1 = Loc::Rel;
   (void)loc1;
 }
 
@@ -460,63 +472,7 @@ enum class eType : uint8_t {
 
 template<class _eTy> class CImageHistory {
 public:
-  CImageHistory() {}
-};
-
-// .\templates\common.cpp:152:7: warning: unannotated fall-through between switch labels
-//       [-Wimplicit-fallthrough]
-//   152 |       case eType::ty2: {
-//       |       ^
-// SHENANIGAN >= LLVM18 -Weverything may use conflicting and unnecessary
-// warnings for -Wcovered-switch-default and -Wswitch-default
-// .\templates\common.cpp:239:7: error: default label in switch which covers all
-//       enumeration values [-Werror,-Wcovered-switch-default]
-//   239 |       default: break;
-//       |       ^
-// .\templates\common.cpp:227:5: error: 'switch' missing 'default' label
-//       [-Werror,-Wswitch-default]
-//   227 |     switch (pix_ty) {
-//       |     ^
-struct sTemplatedTaggedUnion {
-  eType m_pix_ty;
-  union ImHist {
-    CImageHistory<int64_t> im_hist_ty1;
-    CImageHistory<int8_t> im_hist_ty2;
-    explicit ImHist() {}
-    ~ImHist() {}
-  } im_hist;
-  // ImHist im_hist;
-  explicit sTemplatedTaggedUnion(eType pix_ty) {
-    assert(eType::ty1 <= pix_ty and pix_ty <= eType::ty2);
-    switch (pix_ty) {
-      case eType::ty1: {
-        m_pix_ty = pix_ty;
-        im_hist.im_hist_ty1 = CImageHistory<int64_t>();
-        break;
-      }
-      case eType::ty2: {
-        m_pix_ty = pix_ty;
-        im_hist.im_hist_ty2 = CImageHistory<int8_t>();
-        break;
-      }
-        // With -Wcovered-switch-default and -Wno-switch-default
-        // default: break;
-        // [[fallthrough]];
-    }
-  }
-  ~sTemplatedTaggedUnion() {
-    switch (m_pix_ty) {
-      assert(eType::ty1 <= m_pix_ty and m_pix_ty <= eType::ty2);
-      case eType::ty1: {
-        im_hist.im_hist_ty1.~CImageHistory<int64_t>();
-        break;
-      }
-      case eType::ty2: {
-        im_hist.im_hist_ty2.~CImageHistory<int8_t>();
-        break;
-      }
-    }
-  }
+  CImageHistory() = default;
 };
 
 // SHENANIGAN: only works without constructor and destructor
@@ -536,42 +492,41 @@ void tagged_union() {
 #endif // ((defined(_MSVC_LANG) && _MSVC_LANG >= 201703L) || __cplusplus >= 201703L)
 }
 
-// SHENANIGAN: rules out C_like_aggregate_construction_
-int32_t use_sTemplatedTaggedUnion();
-int32_t use_sTemplatedTaggedUnion() {
-  sTemplatedTaggedUnion ttu0(eType::ty1);
-  sTemplatedTaggedUnion ttu1(eType::ty2);
-  return 0;
-}
-
 // unions in c++ have the concept of "active member" and can not be used for
 // type punning https://dev.to/pauljlucas/unions-stdvariant-in-c-2op1
 
 #if ((defined(_MSVC_LANG) && _MSVC_LANG >= 201703L) || __cplusplus >= 201703L)
 
 struct sTemplatedVariant {
-  std::variant<std::shared_ptr<CImageHistory<int64_t> const>, std::shared_ptr<CImageHistory<int8_t> const>> im_hist;
+  using VariantType =
+      std::variant<std::shared_ptr<CImageHistory<int64_t> const>, std::shared_ptr<CImageHistory<int8_t> const>>;
 
-  explicit sTemplatedVariant(eType pix_ty) {
-    switch (pix_ty) {
-      case eType::ty1: {
-        im_hist = std::make_shared<CImageHistory<int64_t> const>();
-        // fprintf(stdout, "ty1\n");
-        break;
-      }
-      case eType::ty2: {
-        im_hist = std::make_shared<CImageHistory<int8_t> const>();
-        // fprintf(stdout, "ty2\n");
-        break;
-      }
-    }
+  explicit sTemplatedVariant(eType pix_ty)
+      : m_im_hist(make_variant(pix_ty)) {}
+  [[nodiscard]]
+  VariantType const &im_hist() const [[clang::lifetimebound]] {
+    return m_im_hist;
   }
+
+private:
+  static VariantType make_variant(eType pix_ty) {
+    switch (pix_ty) {
+      case eType::ty1:
+        return std::make_shared<CImageHistory<int64_t> const>();
+      case eType::ty2:
+        return std::make_shared<CImageHistory<int8_t> const>();
+    }
+    return {}; // or std::unreachable() in C++23
+  }
+
+  VariantType m_im_hist;
 };
 
 int32_t use_sTemplatedVariant();
 int32_t use_sTemplatedVariant() {
-  sTemplatedVariant tv0(eType::ty1);
-  sTemplatedVariant tv1(eType::ty2);
+  sTemplatedVariant const tv0(eType::ty1);
+  sTemplatedVariant const tv1(eType::ty2);
+
   return 0;
 }
 #endif // ((defined(_MSVC_LANG) && _MSVC_LANG >= 201703L) || __cplusplus >= 201703L)
@@ -619,15 +574,16 @@ void iterate_map() {
   for (auto iter = std::cbegin(mapexample); iter != std::cend(mapexample); ++iter) {
     printf("mapexample period.uiStartPeriod: %d %s", iter->first, iter->second.c_str());
   }
-  std::string *ptr_str = nullptr; // or 0 if portability is needed
+  std::string const *ptr_str = nullptr; // or 0 if portability is needed
   for (auto iter = std::begin(mapexample); iter != std::end(mapexample); ++iter) {
     printf("mapexample period.uiStartPeriod: %d %s", iter->first, iter->second.c_str());
     ptr_str = &iter->second;
     (void)ptr_str; // read the value
   }
   auto search = mapexample.find(1);
-  if (search != mapexample.end())
+  if (search != mapexample.end()) {
     ptr_str = &search->second;
+  }
   (void)ptr_str; // read the value
 }
 
@@ -640,12 +596,7 @@ void sortarray() {
 void sortarray_lambda_expression();
 void sortarray_lambda_expression() {
   std::array<int, 5> arr_x{{0, 1, 2, 3, 4}};
-  std::sort(arr_x.begin(), arr_x.end(), [](int a, int b) {
-    if (a < b)
-      return true;
-    else
-      return false;
-  });
+  std::sort(arr_x.begin(), arr_x.end(), [](int a, int b) { return a < b; });
 }
 
 void simpleCAS();
@@ -661,7 +612,7 @@ void simpleCAS() {
   bool expected = false;
   bool const desired = true;
   is_initialized.compare_exchange_strong(expected, desired);
-  if (true == expected) {
+  if (expected) {
     return; // already initialized
   }
 }
@@ -671,11 +622,11 @@ void vector_reserve_capacity() {
   std::vector<int> someints1;
   someints1.reserve(20); //basic reserve for fast push_back/insert etc
 
-  std::vector<int> someints2(20); // ctor with resize
+  std::vector<int> const someints2(20); // ctor with resize
 
-  std::vector<int> someints3{1, 2, 3}; // ctor with list initializer
+  std::vector<int> const someints3{1, 2, 3}; // ctor with list initializer
 
-  std::vector<int> someints4;
+  std::vector<int> const someints4;
   // fill + back_inserter
   // std::fill_n(std::back_inserter(phone_book), n, entry);
 
@@ -723,15 +674,15 @@ bool contains(std::map<int, int> &container, int search_key) {
 
 class T1 {
 public:
-  T1(); // needed to allow convenient random access via [] operator
+  T1() = default; // needed to allow convenient random access via [] operator
   T1(std::string const &t1)
       : mName(t1) {}
-  std::string mName;
-  std::string prop1;
+  std::string mName; // NOLINT(misc-non-private-member-variables-in-classes)
+  std::string prop1; // NOLINT(misc-non-private-member-variables-in-classes)
 };
 class T2 {
 public:
-  std::map<std::string, T1> mapex1;
+  std::map<std::string, T1> mapex1; // NOLINT(misc-non-private-member-variables-in-classes)
   void AddT1(std::string const &t1str) {
     T1 t1obj(t1str);
     mapex1.emplace(t1str, t1obj);
@@ -743,19 +694,22 @@ public:
 // more context https://jguegant.github.io/blogs/tech/performing-try-emplace.html
 
 #if !defined(_WIN32)
-// Also does split string.
+// Also does split string;  C++17/20 replacement: std::string_view + std::from_chars
 void stringRawDataAccess(std::string &comp);
 void stringRawDataAccess(std::string &comp) {
-  std::string component_name = comp.c_str(); // may or may not copy construct (careful)
+  std::string component_name =
+      comp.c_str(); // // NOLINT(readability-redundant-string-cstr) may or may not copy construct (careful)
   // char* p_component_name = component_name.data(); returns const char*
-  char *p_component_name = &component_name[0];
+  char *p_component_name = &component_name[0]; // NOLINT(readability-container-data-pointer)
   // component_X_Y, X,Y in [0-9]+
   // char* component_name = "some_example_t1";
-  if (p_component_name == nullptr)
+  if (p_component_name == nullptr) {
     return;
-  char *name = strtok(p_component_name, "_"); // strok deprecated by windows
-  if (name == nullptr)
+  }
+  char const *name = strtok(p_component_name, "_"); // strok deprecated by windows
+  if (name == nullptr) {
     return;
+  }
   printf("%s\n", name);
 
   // awkward hackaround
@@ -769,7 +723,7 @@ ACTIONEXIT:
   printf("%d\n", the_int);
 
   char *end;
-  long i = strtol(p_component_name, &end, 10);
+  long const i = strtol(p_component_name, &end, 10);
   (void)i;
   // This requires usage of errno, so pick your poison.
   // alternative: use find with substring
@@ -803,11 +757,12 @@ int use_reinterpret_cast() {
   // clang-format off
   uint8_t some_vals[9] = {0, 1, 0, 0, 0, 0, 0, 0, 0};
   // clang-format on
-  int64_t val = *reinterpret_cast<int64_t *>(&some_vals[1]);
+  int64_t const val = *reinterpret_cast<int64_t *>(&some_vals[1]);
   // SHENANIGAN less type safe than C variant (memcpy)
   // WRONG int64_t val = *reinterpret_cast<int64_t*>(some_vals[1]);
-  if (val != INT64_MIN)
+  if (val != INT64_MIN) {
     return 1;
+  }
   return 0;
 }
 
@@ -816,7 +771,7 @@ int ptr_no_reinterpret_cast() {
   char some_vals[5] = {0, 0, 0, 0, 1};
   // SHENANIGAN less type safe than C variant
   // WRONG int32_t val = reinterpret_cast<int32_t*>(some_vals[1]);
-  int32_t *i32_arr_ptr = reinterpret_cast<int32_t *>(&some_vals[1]);
+  int32_t const *i32_arr_ptr = reinterpret_cast<int32_t *>(&some_vals[1]);
   (void)i32_arr_ptr;
   // dont return stack local variable here
   return 0;
@@ -825,18 +780,19 @@ int ptr_no_reinterpret_cast() {
 void ptr_to_int();
 void ptr_to_int() {
   char const str[] = "somestring";
-  std::uintptr_t uiptr_str = reinterpret_cast<std::uintptr_t>(str);
+  std::uintptr_t const uiptr_str = reinterpret_cast<std::uintptr_t>(str);
   // int_to_ptr
   // derived_str must satisfy aliasing rules!
-  char const *derived_str = reinterpret_cast<char const *>(uiptr_str);
+  char const *derived_str = reinterpret_cast<char const *>(uiptr_str); // NOLINT(performance-no-int-to-ptr)
   (void)derived_str;
 }
 
 int32_t handle_allocation_failure_with_nothrow(char const *buf, size_t size);
 int32_t handle_allocation_failure_with_nothrow(char const *buf, size_t size) {
   char *buf_cpy = new (std::nothrow) char[size];
-  if (buf_cpy == nullptr)
+  if (buf_cpy == nullptr) {
     return 1;
+  }
   memcpy(buf_cpy, buf, size * sizeof(*buf_cpy));
   // compute ..
 
@@ -848,8 +804,8 @@ int32_t handle_allocation_failure_with_bad_alloc(char const *buf, size_t size);
 int32_t handle_allocation_failure_with_bad_alloc(char const *buf, size_t size) {
   char *buf_cpy;
   try {
-    buf_cpy = new (std::nothrow) char[size];
-  } catch (std::bad_alloc) {
+    buf_cpy = new char[size];
+  } catch (std::bad_alloc const &) {
     return 1;
   }
   memcpy(buf_cpy, buf, size * sizeof(*buf_cpy));
@@ -864,45 +820,75 @@ int32_t handle_allocation_failure_with_bad_alloc(char const *buf, size_t size) {
 // "Compiler decides whether to return iterator of (non) const type by way of
 // accessing map. Not the standard???
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wthread-safety-negative"
+
 // Object oriented in-place mutex storage, with aforementioned limitation might not work.
+// class Variable {
+// public:
+//   Variable() = delete; // forbid default constructor to prevent [] access in std::map
+//   explicit Variable(std::string value)
+//       : mValue(std::move(value)) {}
+//   Variable(Variable const &aCpyVar) { mValue = aCpyVar.mValue; } // mutex requires copy constructor
+//   std::string mValue;
+//   std::mutex mValueMutex; // must not be initialized and must not be copied
+// };
 class Variable {
 public:
-  Variable() = delete; // forbid default constructor to prevent [] access in std::map
-  Variable(std::string value)
-      : mValue(value) {}                                         // initializer list
-  Variable(Variable const &aCpyVar) { mValue = aCpyVar.mValue; } // mutex requires copy constructor
+  Variable() = delete;
+  explicit Variable(std::string value)
+      : mValue(std::move(value)) {}
+
+  // No implicit copy or move anywhere:
+  Variable(Variable const &) = delete;
+  Variable &operator=(Variable const &) = delete;
+  Variable(Variable &&) = delete;
+  Variable &operator=(Variable &&) = delete;
+  ~Variable() = default;
+
+  // Explicit copy only when intentionally requested:
+  [[nodiscard]] std::string snapshot() const {
+    std::scoped_lock const lock(mValueMutex);
+    return mValue;
+  }
+
   std::string mValue;
-  std::mutex mValueMutex; // must not be initialized and must not be copied
+  mutable std::mutex mValueMutex;
 };
+#pragma clang diagnostic pop
 struct struct_iter {
   std::map<std::string, Variable> map_str_str;
 };
 
-int findReturnsMutIterAssignBoolValue(struct struct_iter *str_iter_ptr, std::string search_key, bool value);
-int findReturnsMutIterAssignBoolValue(struct struct_iter *str_iter_ptr, std::string search_key, bool value) {
+int findReturnsMutIterAssignBoolValue(struct struct_iter *str_iter_ptr, std::string const &search_key, bool value);
+int findReturnsMutIterAssignBoolValue(struct struct_iter *str_iter_ptr, std::string const &search_key, bool value) {
   auto var_iter = str_iter_ptr->map_str_str.find(search_key);
-  if (var_iter == str_iter_ptr->map_str_str.end())
+  if (var_iter == str_iter_ptr->map_str_str.end()) {
     return 1;
+  }
   { // locked section
-    std::unique_lock<std::mutex> lock(var_iter->second.mValueMutex);
-    if (true == value)
+    std::unique_lock<std::mutex> const lock(var_iter->second.mValueMutex);
+    if (value) {
       var_iter->second.mValue = std::string("true");
-    else
+    } else {
       var_iter->second.mValue = std::string("false");
+    }
   }
   return 0;
 }
 
-std::map<std::string, Variable> iterGetValues(struct struct_iter *str_iter_ptr, std::string search_key, bool value);
-std::map<std::string, Variable> iterGetValues(struct struct_iter *str_iter_ptr, std::string search_key, bool value) {
+std::map<std::string, Variable> iterGetValues(struct struct_iter *str_iter_ptr, std::string const &search_key,
+                                              bool value);
+std::map<std::string, Variable> iterGetValues(struct struct_iter *str_iter_ptr, std::string const &search_key,
+                                              bool value) {
   (void)search_key;
   (void)value;
   std::map<std::string, Variable> res;
   std::map<std::string, Variable>::iterator var_iter;
   for (var_iter = str_iter_ptr->map_str_str.begin(); var_iter != str_iter_ptr->map_str_str.end(); var_iter++) {
-    std::unique_lock<std::mutex> lock(var_iter->second.mValueMutex);
-    res.emplace(var_iter->first,
-                var_iter->second); // multiple keys not possible in std::map
+    std::unique_lock<std::mutex> const lock(var_iter->second.mValueMutex);
+    res.emplace(std::piecewise_construct, std::forward_as_tuple(var_iter->first),
+                std::forward_as_tuple(var_iter->second.mValue)); // multiple keys not possible in std::map
   }
   return res;
 }
@@ -910,7 +896,7 @@ std::map<std::string, Variable> iterGetValues(struct struct_iter *str_iter_ptr, 
 void use_mutex();
 void use_mutex() {
   std::mutex m1; // incorrect for simplification
-  std::lock_guard<std::mutex> guard(m1);
+  std::lock_guard<std::mutex> const guard(m1);
   // critical section
   // Prefer immutable object, see SimplifiedImmutable for time critical code
   // or possible changes to use atomic swap ie via ImmutableObject, which is
@@ -986,14 +972,13 @@ private:
   friend class FriendOfVariable2;
 
 protected:
-  Variable2()
-      : mValue("") {}
+  Variable2() = default;
 
 public:
   // Variable2() = delete; // forbid default constructor to prevent [] access in std::map
-  Variable2(std::string value)
-      : mValue(value) {}                  // initializer list
-  Variable2 &operator=(Variable2 other) { // user-defined copy assignment (copy-and-swap idiom)
+  explicit Variable2(std::string value)
+      : mValue(std::move(value)) {}                // initializer list
+  Variable2 &operator=(Variable2 other) noexcept { // user-defined copy assignment (copy-and-swap idiom)
     std::swap(mValue, other.mValue);
     return *this;
   }
@@ -1005,6 +990,7 @@ struct struct_iter2 {
   std::map<std::string, Variable2> map_str_str;
 };
 class FriendOfVariable2 {
+public:
   FriendOfVariable2() { mVar = Variable2(); }
   Variable2 mVar;
 };
@@ -1110,7 +1096,7 @@ class FriendOfVariable2 {
 // templated, specialized one is) may have undecipherable error messages (due no automatic upcast to base class):
 //   file.cpp:1032:64:   required from here
 //   /usr/include/c++/9/ext/new_allocator.h:146:4: error: no matching function for call to std::pair<const std::__cxx11::basic_string<char>, std::shared_ptr<FileInterface> >::pair(std::__cxx11::basic_string<char>, std::shared_ptr<File<std::__cxx11::basic_string<char> > >&)
-//     146 |  { ::new((void *)__p) _Up(std::forward<_Args>(__args)...); }
+//     146 |  { new((void *)__p) _Up(std::forward<_Args>(__args)...); }
 //         |    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // It does not matter to use std::shared_ptr<Variable<std::string>> var_obj = std::make_shared<Variable<std::string>>(varValue, varName.c_str(), varPath.c_str(), varAttr);
 //      or std::shared_ptr<Variable<std::string>> var_obj(new Variable<std::string>>(varValue, varName.c_str(), varPath.c_str(), varAttr));
@@ -1153,53 +1139,68 @@ class FriendOfVariable2 {
 // Constructor types and assignment operator types
 // NOLINTBEGIN(clang-diagnostic-padded)
 class ExampleClass {
-  int mValue;
-  uint8_t _pad1[4] __attribute__((unused)); // not portable, gcc convention
+  int mValue{0};
+  uint8_t _pad1[4]{};
   std::mutex mMut;
+  // default ctor, generated only if no user ctors exist; primitives stay uninitialized unless initialized
+  ExampleClass() = default;
+
   // move constructor (move means much (2) ampersand arg)
-  // ExampleClass ex2 = std::move(ex1); // or ExampleClass ex2 = &&ex1;
-  // default: requires opt-in unless other constructors forbidden (move-only type)
-  ExampleClass(ExampleClass &&aCpyVar) { mValue = aCpyVar.mValue; }
+  // ExampleClass ex2 = std::move(ex1); // i.e. static_cast<ExampleClass &&>(ex1)
+  // default: not declared if copy ops/dtor exist (falls back to copy ctor); deleted by std::mutex
+  ExampleClass(ExampleClass &&aCpyVar) noexcept
+      : mValue(std::move(aCpyVar.mValue)) {} // NOLINT(performance-move-const-arg)
+
   // simple constructor
   // ExampleClass ex1(1);
-  // default: used on default in constructor
-  ExampleClass(int aValue) { mValue = aValue; }
+  // default: suppresses implicit default ctor unless = default is added
+  explicit ExampleClass(int aValue) noexcept
+      : mValue(aValue) {}
+
   // copy constructor: ExampleClass ex1(1); ExampleClass ex2(ex1); // also ExampleClass ex2 = ex1;
-  // default: requires opt-in unless other constructors forbidden
-  ExampleClass(ExampleClass const &aCpyVar) { mValue = aCpyVar.mValue; } // mutex requires copy constructor
+  // default: generated unless move ops exist; deleted by std::mutex -> requires opt-in
+  ExampleClass(ExampleClass const &aCpyVar)
+      : mValue(aCpyVar.mValue) {} // mutex requires copy constructor
 
   // On absence of assignment operators primitive types are assigned, whereas
   // the according default assignment (and on absence simple constructor) is
   // called
 
   // move assign operator (move means much (2) ampersand arg) usually used for move-only types
-  // ExampleClass ex1(1); ExampleClass ex2(2); ex2 = std:move(ex1); // or ex2 = &&ex1;
-  // default: requires opt-in unless other assignment operators forbidden (as move-only type)
-  ExampleClass &operator=(ExampleClass &&other) {
+  // ExampleClass ex1(1); ExampleClass ex2(2); ex2 = std::move(ex1); // i.e. static_cast<ExampleClass &&>(ex1)
+  // default: not declared if copy ops/dtor exist (falls back to copy-assign); deleted by std::mutex
+  ExampleClass &operator=(ExampleClass &&other) noexcept {
     // swap lifts destruction and deallocation out of a critical/hot section
-    // and instead is UB on target as different allocator and it leaves swapped items "destroyed"
+    // but is UB on unequal non-propagating allocators; std::move handles them safely and leaves other valid
     std::swap(mValue, other.mValue);
     return *this;
   }
+
   // simple assign operator (C++98 style)
+  // copy assign operator (const& allows const sources & leaves other intact; C++98 non-const & is obsolete)
   // ExampleClass ex2(1), ex1(2); ex2 = ex1;
-  // default: used on default for assignments unless forbidden
-  ExampleClass &operator=(ExampleClass &other) {
+  // default: generated unless move ops exist; deleted by std::mutex
+  ExampleClass &operator=(ExampleClass const &other) {
     // move leaves moved items "undestroyed" to have defined state for
     // different allocators usage not being UB
     // => no allocations => use std::swap
     // => allocations => use std::move
-    mValue = std::move(other.mValue);
+    if (this == &other) {
+      return *this;
+    }
+    mValue = other.mValue;
     return *this;
   }
-  // copy assign operator (must have a public copy assignment operator), also
-  // allowed signature: const ExampleClass& ExampleClass ex1(1); ExampleClass
-  // ExampleClass ex2(1), ex1(2); ex2 = std::copy(ex1); // or ex2=ex1; if simple assign operator forbidden
+
+  // copy assign operator (must have a public copy assignment operator)
   // default: requires opt-in unless other assignment operators forbidden
-  ExampleClass &operator=(ExampleClass other) {
-    (void)other;
-    return *this;
-  }
+  // ExampleClass &operator=(ExampleClass other) noexcept {
+  //   std::swap(mValue, other.mValue);
+  //   return *this;
+  // }
+  // Ambiguis cases if coexisting with other operators
+  // ex2 = ex1;            // ERROR: ambiguous between operator=(const&) and operator=(ExampleClass)
+  // ex2 = std::move(ex1); // ERROR: ambiguous between operator=(&&) and operator=(ExampleClass)
 };
 // NOLINTEND(clang-diagnostic-padded)
 
@@ -1213,10 +1214,13 @@ public:
       : m_val(copyctor.m_val) {}
   // Base& operator=(const Base& copy_asgnctor) { this->m_val = copy_asgnctor.m_val; return *this; } // simple assign op, NOLINT
   Base &operator=(Base const &copy_asgnop) {
+    if (this == &copy_asgnop) {
+      return *this;
+    }
     this->m_val = copy_asgnop.m_val;
     return *this;
   } // simple assign op, NOLINT
-  Base &operator=(Base const &&move_asgnop) {
+  Base &operator=(Base &&move_asgnop) noexcept {
     this->m_val = move_asgnop.m_val;
     return *this;
   } // move assign op, NOLINT
@@ -1231,13 +1235,19 @@ public:
       : Base(d) // dispatch to base copy constructor
       , additional_(d.additional_) {}
   Derived &operator=(Derived const &d) { // simple assign op
+    if (this == &d) {
+      return *this;
+    }
     Base::operator=(d);
     additional_ = d.additional_;
     return *this;
   }
-  Derived &operator=(Derived const &&d) { // move assign op
-    Base::operator=(std::move(d));
+  Derived &operator=(Derived &&d) noexcept { // move assign op
+    if (this == &d) {
+      return *this;
+    }
     additional_ = d.additional_;
+    Base::operator=(std::move(d));
     return *this;
   }
 };
@@ -1405,13 +1415,13 @@ void ipc_read() {
 void cstring_interop_annoying();
 void cstring_interop_annoying() {
   char const *cmd = "ls";
-  char const *buffer[] = {"ls", "-l", nullptr};
+  char const *const buffer[] = {"ls", "-l", nullptr};
   char *const *argv = const_cast<char *const *>(buffer);
   // Posix name is deprecated, use _execve
 #if defined(_WIN32)
   intptr_t execed = _execve(cmd, argv, nullptr);
 #else  // !defined(_WIN32)
-  intptr_t execed = execve(cmd, argv, nullptr);
+  const intptr_t execed = execve(cmd, argv, nullptr);
 #endif // defined(_WIN32)
   (void)execed;
 }
@@ -1475,7 +1485,7 @@ void systemtime_filetime() {
 // #include <system_error>
 void printGetLastError();
 void printGetLastError() {
-  DWORD error = ::GetLastError();
+  DWORD error = GetLastError();
   std::string message = std::system_category().message(static_cast<int32_t>(error));
   fprintf(stdout, "ERROR: %s\n", message.c_str());
 }
@@ -1597,23 +1607,35 @@ template<typename T_Integral, typename std::is_same<T_Integral, int64_t>::type_v
 // instantiated." => Always move template fn implementations outside of
 // classes.
 
+// original recursive version
+// template<typename T, size_t S> inline constexpr size_t fname_offs(T const (&str)[S], size_t i = S - 1) {
+//   return (str[i] == '/' || str[i] == '\\') ? i + 1 : (i > 0 ? fname_offs(str, i - 1) : 0);
+// }
+// template<typename T> inline constexpr size_t fname_offs(T (&str)[1]) {
+//   (void)str;
+//   return 0;
+// }
+
 // SHENANIGAN
 // msvc has no reliable relative paths as macro yet (see experimental:deterministic mode)
 // workaround get filename by Andry https://stackoverflow.com/a/54335644
-template<typename T, size_t S> inline constexpr size_t fname_offs(T const (&str)[S], size_t i = S - 1) {
-  return (str[i] == '/' || str[i] == '\\') ? i + 1 : (i > 0 ? fname_offs(str, i - 1) : 0);
-}
-template<typename T> inline constexpr size_t fname_offs(T (&str)[1]) {
-  (void)str;
+
+template<typename T, size_t S> constexpr size_t fname_offs(T const (&str)[S]) {
+  for (size_t i = S; i > 0; --i) {
+    if (str[i - 1] == '/' || str[i - 1] == '\\') {
+      return i;
+    }
+  }
   return 0;
 }
+
 namespace util_force_const_eval {
 template<typename T, T v> struct const_expr_value {
   static constexpr T const value = v;
 };
 } // namespace util_force_const_eval
-#define FORCE_CONST_EVAL(exp) ::util_force_const_eval::const_expr_value<decltype(exp), exp>::value
-#define LEAF(FN) (&FN[FORCE_CONST_EVAL(fname_offs(FN))])
+#define FORCE_CONST_EVAL(exp) util_force_const_eval::const_expr_value<decltype(exp), exp>::value
+#define LEAF(FN) (&(FN)[FORCE_CONST_EVAL(fname_offs(FN))])
 
 int testEq(int a, int b);
 int testEq(int a, int b) {
@@ -1656,8 +1678,9 @@ void test_isNan() {
 void someLambda(bool bVal, std::string const &sName);
 void someLambda(bool bVal, std::string const &sName) {
   auto DrawOp = [&](bool bVal1, std::string const &sName1) {
-    if (bVal1)
+    if (bVal1) {
       fprintf(stdout, "%s\n", sName1.c_str());
+    }
   };
   DrawOp(bVal, sName);
 }
@@ -1705,9 +1728,10 @@ void ape_print() {
 // Cast iterator to pointer
 void ape_itertoptr();
 void ape_itertoptr() {
-  std::string my_str = "hello world";
-  std::string::iterator it(my_str.begin());
-  char *pointer_inside_buffer = &(*it);
+  std::string const my_str = "hello world";
+  std::string::const_iterator const it = my_str.cbegin();
+  assert(it != my_str.cend());
+  char const *pointer_inside_buffer = &*it;
   fprintf(stdout, "%s\n", pointer_inside_buffer);
 }
 
@@ -1759,10 +1783,10 @@ void use_chrono() {
   auto t_start = std::chrono::steady_clock::now();
   // the work...
   auto t_end = std::chrono::steady_clock::now();
-  double elapsed_time = std::chrono::duration<double, std::milli>(t_end - t_start).count();
-  int64_t elapsed_time_ms_cast = std::chrono::duration_cast<std::chrono::milliseconds>(t_end - t_start).count();
+  double const elapsed_time = std::chrono::duration<double, std::milli>(t_end - t_start).count();
+  int64_t const elapsed_time_ms_cast = std::chrono::duration_cast<std::chrono::milliseconds>(t_end - t_start).count();
 
-  double elapsed_time_ms =
+  double const elapsed_time_ms =
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
   (void)elapsed_time;
   (void)elapsed_time_ms_cast;
@@ -1822,8 +1846,9 @@ void stream_flags() {
   /*fstream.open();*/
   auto flags = fstream.flags();
   fstream << std::hex;
-  for (uint32_t i = 0; i < array.size(); i += 1)
-    fstream << std::hex << array[i];
+  for (uint32_t i = 0; i < array.size(); i += 1) {
+    fstream << std::hex << static_cast<unsigned int>(array[i]);
+  }
   fstream.flags(flags);
   fstream << "\n";
   fstream.close();
@@ -1884,20 +1909,23 @@ struct CTestSomeInterface : ISomeInterface {
 
 struct SomeDll {
   std::string m_filename;
-  void SetupDll(std::string const &config_file) {
+  static void SetupDll(std::string const &config_file) {
     // do stuff and simplify by comparing to config_file
-    if (config_file == "DriverError")
+    if (config_file == "DriverError") {
       throw std::runtime_error("DriverError: sometext");
-    else if (config_file == "InitError")
+    }
+    if (config_file == "InitError") {
       throw std::runtime_error("InitError: sometext");
-    else if (config_file == "NoDeviceError")
+    }
+    if (config_file == "NoDeviceError") {
       throw std::runtime_error("NoDeviceError: sometext");
+    }
     // skip unknown runtime_error and unknown exception here for brevity
   }
 };
 
-int why_exceptions_dont_scale(char *errmsg_ptr, uint32_t *errmsg_len);
-int why_exceptions_dont_scale(char *errmsg_ptr, uint32_t *errmsg_len) {
+int why_exceptions_dont_scale(char *errmsg_ptr, uint32_t const *errmsg_len);
+int why_exceptions_dont_scale(char *errmsg_ptr, uint32_t const *errmsg_len) {
   // SHENANIGAN clangd
   // shows ISO C++11 does not allow conversion from string literal to 'char *const' instead of
   // recommending the proper fix below
@@ -1912,33 +1940,38 @@ int why_exceptions_dont_scale(char *errmsg_ptr, uint32_t *errmsg_len) {
   // Further more, tooling like clangd is unable to infer all possible strings
   // to enforce correct error handling of the bubbled up exceptions and not even
   // all possible derived exception types.
-  struct SomeDll some_dll;
   try {
-    some_dll.SetupDll("someconfig_file");
+    SomeDll::SetupDll("someconfig_file");
   } catch (std::runtime_error &rt_err) {
-    std::string err = rt_err.what();
+    std::string const err = rt_err.what();
     // std::string::StartsWith : err.rfind("DriverError:", 0) == 0)
     if (err.rfind(const_drivermsg, 0) == 0) {
-      int st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_drivermsg)]);
-      if (st <= 0)
+      int const st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_drivermsg)]);
+      if (st <= 0) {
         return 1; // C89 allows less than 1, C99 NULL
+      }
       return 2;
-    } else if (err.rfind(const_initmsg, 0) == 0) {
-      int st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_initmsg)]);
-      if (st <= 0)
+    }
+    if (err.rfind(const_initmsg, 0) == 0) {
+      int const st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_initmsg)]);
+      if (st <= 0) {
         return 1;
+      }
       return 2;
-    } else if (err.rfind(const_nocamfoundmsg, 0) == 0) {
-      int st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_nocamfoundmsg)]);
-      if (st <= 0)
+    }
+    if (err.rfind(const_nocamfoundmsg, 0) == 0) {
+      int const st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_nocamfoundmsg)]);
+      if (st <= 0) {
         return 1;
+      }
       return 3;
     }
   } catch (std::exception &exc) {
-    std::string err = exc.what();
-    int st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_nocamfoundmsg)]);
-    if (st <= 0)
+    std::string const err = exc.what();
+    int const st = snprintf(&errmsg_ptr[0], *errmsg_len, "%s", &err.c_str()[sizeof(const_nocamfoundmsg)]);
+    if (st <= 0) {
       return 1;
+    }
     return 100;
   }
   return 0;
@@ -1976,7 +2009,7 @@ union union_tmp {
 int use_union_tmp();
 int use_union_tmp() {
   union_tmp b;
-  std::shared_ptr<std::vector<int>> tmp(new std::vector<int>);
+  std::shared_ptr<std::vector<int>> const tmp(new std::vector<int>);
   b.ptr = tmp; // here segmentation fault happens
   return 0;
 }
@@ -2081,8 +2114,8 @@ template<typename T> void test() { fprintf(stdout, "testing type %s\n", typeid(T
 //     + https://www.modernescpp.com/index.php/c-20-define-the-concept-equal-and-ordering/
 // code from https://ideone.com/pldMrr by
 // https://stackoverflow.com/questions/6534041/how-to-check-whether-operator-exists/6536204#6536204
-#include <iostream>
-#include <type_traits>
+// #include <iostream>
+// #include <type_traits>
 namespace CHECK {
 
 #if defined(HAS_CPP20)
@@ -2118,14 +2151,16 @@ struct No {};
 template<typename T, typename Arg> No operator==(T const &, Arg const &);
 template<typename T, typename Arg = T> struct EqualExists {
   // https://stackoverflow.com/questions/60386792/c20-comparison-warning-about-ambiguous-reversed-operator
-  enum { value = !std::is_same<decltype(*static_cast<T *>(nullptr) == *static_cast<Arg *>(nullptr)), No>::value };
+  static constexpr bool value =
+      !::std::is_same<decltype(*static_cast<T *>(nullptr) == *static_cast<Arg *>(nullptr)), No>::value;
 };
 
 // check whether operator exists for non-identical types has horrible error messages
 // and is unusable for metaprogramming in C++14 without additional efforts
 template<typename T1, typename T2> No operator*(const T1 &, const T2 &);
 template<typename T1, typename T2> struct MulExists {
-  enum { value = !std::is_same<decltype(*static_cast<T1 *>(nullptr) * *static_cast<T2 *>(nullptr)), No>::value };
+  static constexpr bool value =
+      !::std::is_same<decltype(*static_cast<T1 *>(nullptr) * *static_cast<T2 *>(nullptr)), No>::value;
 };
 #endif // defined(HAS_CPP20)
 
@@ -2133,7 +2168,7 @@ template<typename T1, typename T2> struct MulExists {
 
 struct A {
   bool operator==(A const &);
-  int operator*(int factor) { return m * factor; }
+  int operator*(int factor) const { return m * factor; }
   int m;
 };
 struct B {
@@ -2148,12 +2183,12 @@ int test_OperatorExistence();
 int test_OperatorExistence() {
 #if !defined(HAS_CPP20)
 #if defined(HAS_CPP14)
-  std::cout << "A::operator== () exists: " << CHECK::EqualExists<A>::value << std::endl;
-  std::cout << "B::operator== () exists: " << CHECK::EqualExists<B>::value << std::endl;
-  std::cout << "C::operator== () exists: " << CHECK::EqualExists<C>::value << std::endl;
-  std::cout << "D::operator== (short) exists: " << CHECK::EqualExists<D, short>::value << std::endl;
+  std::cout << "A::operator== () exists: " << CHECK::EqualExists<A>::value << '\n';
+  std::cout << "B::operator== () exists: " << CHECK::EqualExists<B>::value << '\n';
+  std::cout << "C::operator== () exists: " << CHECK::EqualExists<C>::value << '\n';
+  std::cout << "D::operator== (short) exists: " << CHECK::EqualExists<D, short>::value << '\n';
 
-  std::cout << "A::operator* () exists: " << CHECK::MulExists<A, int>::value << std::endl;
+  std::cout << "A::operator* () exists: " << CHECK::MulExists<A, int>::value << '\n';
   // std::cout<< "B::operator* () exists: " << CHECK::MulExists<B, double>::value << std::endl; // fails with bogus errors
 #endif // defined(HAS_CPP14)
 #endif // !defined(HAS_CPP20)
@@ -2228,15 +2263,13 @@ public:
   CLambda()
       : m_ok(false) {}
 
-public:
   bool is_0point(SPoint2D const &pt) {
     if (pt.x == 0 && pt.y == 0) {
       this->m_ok = true;
       return true;
-    } else {
-      this->m_ok = false;
-      return false;
     }
+    this->m_ok = false;
+    return false;
   }
   void WhenMsgRead() {
     // SHENANIGAN VS2022 does not show "Function definition is not allowed here"
@@ -2244,14 +2277,15 @@ public:
     // auto is_other0point [=](const SPoint2D & pt) {
     //   return true;
     // };
-    SPoint2D pt_in = {0, 0};
+    SPoint2D const pt_in = {0, 0};
     // SHENANIGAN Diagnostics to detect necessary scoping do not work, if fn
     // is invalid and may only indicate incorrect usage instead of lambda being
     // at forbidden location.
-    std::future<bool> res = std::async(&CLambda::is_0point, this, pt_in);
+    std::future<bool> const res = std::async(&CLambda::is_0point, this, pt_in);
     res.wait();
-    if (m_ok == false)
+    if (m_ok) {
       fprintf(stderr, "m_ok false");
+    }
   }
 
 private:
@@ -2286,7 +2320,7 @@ private:
 
 // SHENANIGAN workaround char8_t from given char8_t string literals (u8"", u8R"")
 #if defined(HAS_CPP20)
-inline char const *operator""_SC(char8_t const *str [[clang::lifetimebound]], std::size_t) {
+inline char const *operator""_SC(char8_t const *str [[clang::lifetimebound]], std::size_t /*unused*/) {
   return reinterpret_cast<char const *>(str);
 }
 // Unfortunately string literals are not constexpr in C++20:
@@ -2343,12 +2377,12 @@ concept has_toString = has_bound_toString<Ty> || has_free_toString<Ty>;
 
 struct S_test_toString {
   int32_t mem;
-  std::string toString() { return std::to_string(mem); }
+  std::string toString() const { return std::to_string(mem); }
 };
 struct S_test_free_toString {
   int32_t mem;
 };
-static std::string toString(S_test_free_toString sfree) { return std::to_string(sfree.mem); }
+std::string toString(S_test_free_toString sfree) { return std::to_string(sfree.mem); }
 struct S_test_none_toString {
   int32_t mem;
 };
@@ -2363,7 +2397,7 @@ static_assert(!has_bound_toString<S_test_none_toString>, "S_test_none_toString h
 static_assert(!has_toString<S_test_none_toString>, "S_test_none_toString has free toString");
 
 struct S_referenceMethods {
-  void referenceMethods() {
+  static void referenceMethods() {
     S_test_free_toString sfree = {1};
     std::string str1 = toString(sfree);
     (void)str1;
@@ -2388,7 +2422,7 @@ struct S_test_bound_ostream {
   int32_t mem;
   // You can not do it as a member function, because the implicit this parameter is the left hand side of the <<-operator.
   // SHENANIGAN clangd does not complain about this function:
-  std::ostream &operator<<(std::ostream &ostr [[clang::lifetimebound]]) {
+  std::ostream &operator<<(std::ostream &ostr [[clang::lifetimebound]]) const {
     ostr << std::to_string(mem);
     return ostr;
   }
@@ -2396,7 +2430,7 @@ struct S_test_bound_ostream {
 struct S_test_free_ostream {
   int32_t mem;
 };
-static std::ostream &operator<<(std::ostream &ostr [[clang::lifetimebound]], S_test_free_ostream const &SFree_ostream) {
+std::ostream &operator<<(std::ostream &ostr [[clang::lifetimebound]], S_test_free_ostream const &SFree_ostream) {
   ostr << std::to_string(SFree_ostream.mem);
   return ostr;
 }
@@ -2444,7 +2478,7 @@ struct ValRefStr {
   std::string val;
   std::string ref;
 };
-template<class Ty1, class Ty2> static constexpr ValRefStr ConvertToString(Ty1 const &value, Ty2 const &reference) {
+template<class Ty1, class Ty2> constexpr ValRefStr ConvertToString(Ty1 const &value, Ty2 const &reference) {
   // 1 enum
   // 2 integral types (integers)
   // 3 float types
@@ -2591,10 +2625,10 @@ void test_ConvertToString() {
 // ensure identical named fn exist in child class, ie for template programming
 class ParentClass {
 public:
-  int fn_HighLevelClass(int i) { return i; }
+  static int fn_HighLevelClass(int i) { return i; }
 };
 class ChildClass : ParentClass {
-  int fn_LowLevelClass(int i) {
+  static int fn_LowLevelClass(int i) {
     // could be more optimized to inline the call
     return fn_HighLevelClass(i);
   }
@@ -2644,7 +2678,7 @@ template<class ITR> void use_is_pair(ITR &&itr) {
     // use here itr.first and itr.second
     // vvv
     // ..
-  } else if constexpr (true) {
+  } else if constexpr (true) { // NOLINT(readability-simplify-boolean-expr)
     printf("longer constexpr example");
   } else {
     printf("unreachable");
@@ -2716,16 +2750,16 @@ void use_insert_or_assign() {
   (void)ec2;
 }
 
-#include <charconv> // std::from_chars
+// #include <charconv> // std::from_chars
 void use_from_chars();
 void use_from_chars() {
   uint32_t cnt;
-  std::string_view valid_num_sv = "1234";
+  std::string_view const valid_num_sv = "1234";
   auto [ptri1, ec1] = std::from_chars(valid_num_sv.begin(), valid_num_sv.end(), cnt);
   assert(ec1 == std::errc{});
   assert(cnt == 1234);
 
-  std::string_view invalid_num_sv = "zzzaaa";
+  std::string_view const invalid_num_sv = "zzzaaa";
   auto [ptr2, ec2] = std::from_chars(invalid_num_sv.begin(), invalid_num_sv.end(), cnt);
   assert(ec2 != std::errc{});
   // assert(ec2 == std::errc{});
@@ -2733,12 +2767,14 @@ void use_from_chars() {
 
 void use_for_each();
 void use_for_each() {
-  std::map<uint32_t, uint64_t *> m_indPtrLookup;
-  uint64_t val = 1;
-  auto pair1 = std::make_pair<uint32_t, uint64_t *>(1, &val);
+  std::map<uint32_t, uint64_t const *> m_indPtrLookup;
+  uint64_t const val = 1;
+  std::pair<uint32_t, uint64_t const *> const pair1{1, &val};
   auto const [it, success] = m_indPtrLookup.insert(pair1);
   (void)it;
-  auto print = [](auto const &pair) { fprintf(stdout, "%u, %p\n", pair.first, static_cast<void *>(pair.second)); };
+  auto print = [](auto const &pair) {
+    fprintf(stdout, "%u, %p\n", pair.first, static_cast<void const *>(pair.second));
+  };
   std::for_each(m_indPtrLookup.begin(), m_indPtrLookup.end(), print);
 }
 
@@ -2780,9 +2816,9 @@ template<typename T1> struct is_stl_container {
 };
 void use_is_stl_container();
 void use_is_stl_container() {
-  printf("%d\n", is_stl_container<std::vector<int>>::value);
-  printf("%d\n", is_stl_container<std::vector<int> const &>::value);
-  printf("%d\n", is_stl_container<int>::value);
+  printf("%d\n", static_cast<int>(is_stl_container<std::vector<int>>::value));
+  printf("%d\n", static_cast<int>(is_stl_container<std::vector<int> const &>::value));
+  printf("%d\n", static_cast<int>(is_stl_container<int>::value));
 }
 #endif // defined(HAS_CPP14)
 
@@ -3028,7 +3064,7 @@ void use_fmt_print() {
 
 void use_string_view();
 void use_string_view() {
-  auto str_lit = "The answer is: 42";
+  auto const *str_lit = "The answer is: 42";
   std::string_view str_view{str_lit};
   std::print(stdout, "{}\n", str_view);
 
@@ -3056,13 +3092,14 @@ void use_string_view() {
 //* C++ metaprogramming feels like a Rube-Goldberg machine to do meaningful work
 constexpr std::string make_string(std::string_view str_view, int32_t const rep) {
   std::string res;
-  for (int32_t i = 0; i < rep; i += 1)
+  for (int32_t i = 0; i < rep; i += 1) {
     res += str_view;
+  }
   return res;
 }
 
 struct oversized_array {
-  std::array<char, 10 * 1024 * 1024> data{};
+  std::array<char, static_cast<std::size_t>(10 * 1024 * 1024)> data{};
   std::size_t size;
 };
 
@@ -3117,13 +3154,14 @@ void use_to_string_view() {
 // }
 
 #include <optional>
-static std::optional<std::string> check_empty(bool is_empty) {
-  if (is_empty)
+std::optional<std::string> check_empty(bool is_empty) {
+  if (is_empty) {
     return "nonempty";
+  }
   return {};
 }
 // std::nullopt can be used to create any (empty) std::optional
-static auto deriveOptionalReturnType(bool is_empty) {
+auto deriveOptionalReturnType(bool is_empty) {
   return is_empty ? std::optional<std::string>{"nonempty"} : std::nullopt;
 }
 void use_optional();
@@ -3131,8 +3169,9 @@ void use_optional() {
   // optional<T&> uses nullptr representation for the empty optional since C++26
   std::cout << "create(false) returned " << check_empty(false).value_or("empty") << '\n';
   // optional-returning factory functions are usable as conditions of while and if
-  if (auto str = deriveOptionalReturnType(true))
+  if (auto str = deriveOptionalReturnType(true)) {
     fprintf(stdout, "%s%s\n", "create2(true) returned ", str->c_str());
+  }
   auto opt_str = check_empty(true);
   if (opt_str.has_value()) {
     (void)opt_str.value();
@@ -3151,10 +3190,10 @@ void use_function_chaining() {
 // idea
 // #include <expected> // std::expected
 constexpr std::expected<int32_t, std::errc> check_not_max(int32_t number) {
-  if (number == std::numeric_limits<int32_t>::max())
+  if (number == std::numeric_limits<int32_t>::max()) {
     return std::unexpected{std::errc::invalid_argument};
-  else
-    return number;
+  }
+  return number;
 }
 
 void use_expected();
@@ -3189,7 +3228,6 @@ void use_expected() {
 // => small to medium size, where O(N) insertion,deletion ok and/or rare modification
 // => read-heavy workloads and/or memory footprint concern
 // There is no std::flat_unsorted_map!
-#include <flat_map>
 void use_flat_map();
 void use_flat_map() {
   std::flat_map<std::string, int> config_settings;
@@ -3223,7 +3261,6 @@ void use_flat_map() {
 // => small to medium size, where O(N) insertion,deletion ok and/or rare modification
 // => read-heavy workloads and/or memory footprint concern
 // There is no std::flat_unsorted_map!
-#include <flat_set>
 void use_flat_set();
 void use_flat_set() {
   std::flat_set<int> allowed_user_ids;
@@ -3237,7 +3274,7 @@ void use_flat_set() {
   // Frequent checks for existence
   auto start = std::chrono::high_resolution_clock::now();
   for (int i = 0; i < 100000; ++i) {
-    bool volatile val = allowed_user_ids.count(205); // volatile to prevent optimization
+    bool volatile val = allowed_user_ids.contains(205); // volatile to prevent optimization
     (void)val;
   }
   auto end = std::chrono::high_resolution_clock::now();
@@ -3451,50 +3488,60 @@ constexpr void appendBlabla(std::string &str) { str.append("blabla"); }
 // [[assume]] and branch predictions, see ./templates/dod.cpp
 // std::mdspan to reduce indexing bugs of multi-dimensional buffers
 
+} // namespace
+
 int main() {
-  // sane output encoding, use additional flag /utf-8
+  try {
+    // sane output encoding, use additional flag /utf-8
 #if defined(_WIN32)
-  SetConsoleOutputCP(CP_UTF8); // consoleapi2.h, winnls.h
-#endif                         // defined(_WIN32)
+    SetConsoleOutputCP(CP_UTF8); // consoleapi2.h, winnls.h
+#endif                           // defined(_WIN32)
 
 #if defined(HAS_CPP23)
-  // res1 is allowed to have exit-time destructors for global objects
-  static constexpr std::string res1 = []() {
-    std::string str = "Hello world!";
-    appendBlabla(str);
-    return str.substr(0, 5);
-  }();
-  // res += "noworld!"; does not work
-  std::print("{}\n", res1);
+    // res1 is allowed to have exit-time destructors for global objects
+    static constexpr std::string res1 = []() {
+      std::string str = "Hello world!";
+      appendBlabla(str);
+      return str.substr(0, 5);
+    }();
+    // res += "noworld!"; does not work
+    std::print("{}\n", res1);
 
-  // static means here only "globally initialized", see -Wexit-time-destructors
-  // std::string can not be trivially comptime-constructed
-  // static constinit std::string res2 = []() {
-  //   std::string str = "Hello world!";
-  //   as_constant_orig(appendBlabla(str));
-  //   return str.substr(0, 5);
-  // }();
-  // res += "noworld!"; does not work
-  // std::print("{}\n", res2);
+    // static means here only "globally initialized", see -Wexit-time-destructors
+    // std::string can not be trivially comptime-constructed
+    // static constinit std::string res2 = []() {
+    //   std::string str = "Hello world!";
+    //   as_constant_orig(appendBlabla(str));
+    //   return str.substr(0, 5);
+    // }();
+    // res += "noworld!"; does not work
+    // std::print("{}\n", res2);
 
-  // static constexpr auto val_sum = sum({5, 7, 9});
-  // std::print("{}\n", val_sum);
+    // static constexpr auto val_sum = sum({5, 7, 9});
+    // std::print("{}\n", val_sum);
 
-  constexpr std::string_view sv1{"Hello, world!"};
-  std::print("{}\n", sv1);                                                 // C+23
-  size_t written = fwrite(sv1.data(), sizeof(char), sv1.length(), stdout); // C++17 1.
-  assert(written == sv1.length());
-  written = fwrite("\n", sizeof(char), 1, stdout);
-  assert(written == 1);
-  static_assert(sv1.length() < std::numeric_limits<int>::max());         // slower C++17 2.
-  fprintf(stdout, "%.*s\n", static_cast<int>(sv1.length()), sv1.data()); // 2.
+    constexpr std::string_view sv1{"Hello, world!"};
+    std::print("{}\n", sv1);                                                 // C+23
+    size_t written = fwrite(sv1.data(), sizeof(char), sv1.length(), stdout); // C++17 1.
+    assert(written == sv1.length());
+    written = fwrite("\n", sizeof(char), 1, stdout);
+    assert(written == 1);
+    static_assert(sv1.length() < std::numeric_limits<int>::max());         // slower C++17 2.
+    fprintf(stdout, "%.*s\n", static_cast<int>(sv1.length()), sv1.data()); // 2.
 
-  // SHENANIGAN:
-  char const *cstr_lit = "Hello, world!";
-  std::print("{}\n", cstr_lit);
+    // SHENANIGAN:
+    char const *cstr_lit = "Hello, world!";
+    std::print("{}\n", cstr_lit);
 
-  use_string_view();
+    use_string_view();
 #endif // defined(HAS_CPP23)
-
+  } catch (const std::exception &e) {
+    std::fprintf(stderr, "Error: %s\n", e.what());
+    return 1;
+  } catch (...) {
+    std::fprintf(stderr, "Unknown error\n");
+    return 1;
+  }
   return 0;
 }
+#pragma clang diagnostic pop // Wunused

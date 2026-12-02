@@ -93,6 +93,15 @@ Validate with
 git ls-files --eol
 
 ==diff
+diff -u --label master --label branch master_output.txt branch_output.txt
+diff -u --label master --label branch <(command_on_master) <(command_on_branch)
+git diff --no-index --no-prefix master branch
+
+stack trace diffing
+diff -u --label master --label branch \
+  <(./master_bin 2>&1 | sed -E 's/0x[0-9a-fA-F]+/[address]/g; s/thread [0-9]+/thread [tid]/g') \
+  <(./branch_bin 2>&1 | sed -E 's/0x[0-9a-fA-F]+/[address]/g; s/thread [0-9]+/thread [tid]/g')
+
 ====diff_config
 1. Installling a tool to read binary files and output text files
   * pandoc, pdftotext, pdftostdout

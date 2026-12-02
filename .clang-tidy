@@ -4,7 +4,14 @@ Checks:
   - 'bugprone-*'
   - 'cert-*'
   - 'clang-analyzer-*'
+  # - 'cppcoreguidelines-*' forbids C interop
+  # - 'cppcoreguidelines-*'
+  # - '-cppcoreguidelines-pro-*'
+  # - '-cppcoreguidelines-avoid-*'
   - 'misc-*'
+  # - 'modernize-*' clashes with traditional c/c++ style
+  # - 'modernize-*'
+  # - '-modernize-use-trailing-return-type'
   - 'performance-*'
   - 'portability-*'
   - 'readability-*'
@@ -15,6 +22,7 @@ Checks:
   # SHENNANIGAN call Windows memcpy_s with destsize < bytecount
   - '-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
   - '-misc-include-cleaner'
+  - '-misc-non-private-member-variables-in-classes' # c style reference flexibility
   - '-portability-avoid-pragma-once'
   - '-readability-function-cognitive-complexity'
   - '-readability-identifier-length'

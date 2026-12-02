@@ -28,8 +28,11 @@ static_assert(HAS_CPP20, "use HAS_CPP20 macro");
 // https://vitaut.net/posts/2023/print-in-cpp23/
 // #include <print> // C++23 sane utf8 encoding without locale influence
 #include <string>
+
+namespace {
+
 // https://stackoverflow.com/questions/6693010/how-do-i-use-multibytetowidechar
-static std::string ConvertWideToANSI(std::wstring const &wstr) {
+std::string ConvertWideToANSI(std::wstring const &wstr) {
   int count =
       WideCharToMultiByte(CP_ACP, 0, wstr.c_str(), static_cast<int32_t>(wstr.length()), nullptr, 0, nullptr, nullptr);
   if (count <= 0)
@@ -39,7 +42,7 @@ static std::string ConvertWideToANSI(std::wstring const &wstr) {
   return str;
 }
 
-static std::wstring ConvertAnsiToWide(std::string const &str) {
+std::wstring ConvertAnsiToWide(std::string const &str) {
   int count = MultiByteToWideChar(CP_ACP, 0, str.c_str(), static_cast<int32_t>(str.length()), nullptr, 0);
   if (count <= 0)
     return L"";
@@ -48,7 +51,7 @@ static std::wstring ConvertAnsiToWide(std::string const &str) {
   return wstr;
 }
 
-static int32_t test_utf8comparison() {
+int32_t test_utf8comparison() {
 
   std::string Biiru1 = u8"<MyUTF8>生ビールBier"_SC;
   std::string Biiru2 = u8"<MyUTF8>Bier生ビール"_SC;
@@ -61,14 +64,14 @@ static int32_t test_utf8comparison() {
 
 #if defined(_WIN32)
 #if !defined(HAS_CPP20)
-static int32_t deprecated_test_utf8utf32conversion() {
+int32_t deprecated_test_utf8utf32conversion() {
   std::wstring_convert<std::codecvt_utf8<int32_t>, int32_t> utf32conv;
   auto utf32 = utf32conv.from_bytes("The quick brown fox jumped over the lazy dog.");
   // use reinterpret_cast<const char32_t *>(utf32.c_str())
 }
 #endif // !defined(HAS_CPP20)
 
-static int32_t test_utf8uf16conversion() {
+int32_t test_utf8uf16conversion() {
   (void)ConvertWideToANSI;
   (void)ConvertAnsiToWide;
 #if !defined(HAS_CPP20)
@@ -127,7 +130,7 @@ struct SPoint2 {
   int32_t x;
   int32_t y;
 };
-static std::ostream &operator<<(std::ostream &Stream, SPoint2 const Val) {
+std::ostream &operator<<(std::ostream &Stream, SPoint2 const Val) {
   std::locale loc = Stream.getloc();
   auto pt = std::use_facet<std::numpunct<char>>(loc).decimal_point();
   Stream << "[" << Val.x << pt << Val.y << "]";
@@ -135,7 +138,7 @@ static std::ostream &operator<<(std::ostream &Stream, SPoint2 const Val) {
   return Stream;
 }
 
-static int32_t test_localestreamop() {
+int32_t test_localestreamop() {
   SPoint2 p2 = {1, 2};
   std::stringstream ss_p2;
   ss_p2 << p2;
@@ -145,6 +148,8 @@ static int32_t test_localestreamop() {
   TEST_EQUAL(actual, ref);
   return 0; // ok
 }
+
+} // namespace
 
 int main(int argc, char const *argv[]) {
   // std::cout.imbue(std::locale(""));

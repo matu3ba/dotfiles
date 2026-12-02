@@ -48,7 +48,7 @@
 #include <vector>
 
 int32_t main() {
-  std::vector<uint32_t> tmp1 = {0, 1, 2, 3, 4};
+  std::vector<uint32_t> const tmp1 = {0, 1, 2, 3, 4};
   fprintf(stdout, "tmp1: ");
   for (auto const &it1 : tmp1) {
     fprintf(stdout, "%u ", it1);

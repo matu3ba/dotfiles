@@ -45,8 +45,9 @@
 #include <type_traits>
 #include <typeinfo>
 #include <utility> // std::true_type, to_underlying
-#include <utility>
 #include <vector>
+
+namespace {
 
 // worst, because size() is accessed and thus can not be optimized out
 // strict aliasing applies here
@@ -70,8 +71,9 @@
 template<typename T>
 requires(sizeof(T) == 1) void pointer_aliasing(std::vector<T> &data) {
   auto size = data.size();
-  for (auto &value : data)
+  for (auto &value : data) {
     value = static_cast<T>(int(value) + 1);
+  }
 }
 
 // classical reordering of members
@@ -478,6 +480,8 @@ static void spinlock_release() { spinlock.clear(std::memory_order_release); }
 
 // https://tuanhiep.github.io/posts/2.stock-exchange-1-order-book/
 // idea
+
+} // namespace
 
 int main() {
   // Second s{42};
