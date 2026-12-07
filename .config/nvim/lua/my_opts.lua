@@ -145,26 +145,22 @@ local function load_options()
   if vim.fn.has 'win32' == 1 then
     -- workaround https://github.com/neovim/neovim/issues/34596
     local function query_app_path(hive)
-      local out = vim.fn.system({
+      local out = vim.fn.system {
         'reg.exe',
         'query',
         hive .. [[\Software\Microsoft\Windows\CurrentVersion\App Paths\pwsh.exe]],
         '/ve',
-      })
-      if vim.v.shell_error ~= 0 then
-        return nil
-      end
-      local path = out:match('REG_SZ%s+([^\r\n]+)')
+      }
+      if vim.v.shell_error ~= 0 then return nil end
+      local path = out:match 'REG_SZ%s+([^\r\n]+)'
       return path and path:gsub('^"(.*)"$', '%1') or nil
     end
 
     local function ensure_pwsh_in_path()
-      if vim.fn.executable('pwsh') == 1 then
-        return true
-      end
+      if vim.fn.executable 'pwsh' == 1 then return true end
       local candidates = {
-        query_app_path('HKCU'),
-        query_app_path('HKLM'),
+        query_app_path 'HKCU',
+        query_app_path 'HKLM',
         vim.fs.joinpath(vim.env.ProgramFiles or '', 'PowerShell', '7', 'pwsh.exe'),
         vim.fs.joinpath(vim.env.LOCALAPPDATA or '', 'Microsoft', 'WindowsApps', 'pwsh.exe'),
         vim.fs.joinpath(vim.env.USERPROFILE or '', 'scoop', 'shims', 'pwsh.exe'),
@@ -174,7 +170,7 @@ local function load_options()
         if exe and exe ~= '' and vim.fn.executable(exe) == 1 then
           local dir = vim.fs.dirname(exe)
           vim.env.PATH = dir .. ';' .. (vim.env.PATH or '')
-          return vim.fn.executable('pwsh') == 1
+          return vim.fn.executable 'pwsh' == 1
         end
       end
 
@@ -200,19 +196,18 @@ local function load_options()
 
     vim.o.shelltemp = false
     vim.o.shell = is_pwsh and 'pwsh' or 'powershell'
-    vim.o.shellcmdflag = '-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command '
+    vim.opt.shellcmdflag = '-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command '
       .. '[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();'
       .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
 
     if is_pwsh then
-      vim.o.shellcmdflag = vim.o.shellcmdflag .. "$PSStyle.OutputRendering = 'PlainText';"
+      vim.opt.shellcmdflag = vim.o.shellcmdflag .. "$PSStyle.OutputRendering = 'PlainText';"
       vim.env.__SuppressAnsiEscapeSequences = '1'
     end
 
     vim.o.shellpipe = '> %s 2>&1'
     vim.o.shellquote = ''
-    vim.o.shellxquote = ''
-
+    vim.opt.shellxquote = ''
   else
     vim.opt.shell = 'fish'
   end

@@ -532,16 +532,9 @@ const SingleCppFiles = [_][]const u8{
 
 const SingleLuaFiles = [_][]const u8{
     ".config/nvim/init.lua",
-    ".config/nvim/lua/buf0_state.lua",
-    ".config/nvim/lua/buf1_ops.lua",
-    ".config/nvim/lua/buf2_proj.lua",
-    ".config/nvim/lua/buf3_payload.lua",
-    ".config/nvim/lua/buf4_interpret.lua",
-    ".config/nvim/lua/buf5_keys.lua",
     ".config/nvim/lua/dap/my_dap.lua",
     ".config/nvim/lua/dap/my_dap_pickers.lua",
     ".config/nvim/lua/my_aerial.lua",
-    ".config/nvim/lua/my_buf.lua",
     ".config/nvim/lua/my_cmds.lua",
     ".config/nvim/lua/my_dap.lua",
     ".config/nvim/lua/my_fmt.lua",
