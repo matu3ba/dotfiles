@@ -143,23 +143,76 @@ local function load_options()
   vim.o.wildmode = 'longest,list' --C-d: possible completions, C-n|p cycle results
   vim.o.scrollback = 100000 -- max terminal scrollback without autcommand annoyance
   if vim.fn.has 'win32' == 1 then
+    -- workaround https://github.com/neovim/neovim/issues/34596
+    local function query_app_path(hive)
+      local out = vim.fn.system({
+        'reg.exe',
+        'query',
+        hive .. [[\Software\Microsoft\Windows\CurrentVersion\App Paths\pwsh.exe]],
+        '/ve',
+      })
+      if vim.v.shell_error ~= 0 then
+        return nil
+      end
+      local path = out:match('REG_SZ%s+([^\r\n]+)')
+      return path and path:gsub('^"(.*)"$', '%1') or nil
+    end
+
+    local function ensure_pwsh_in_path()
+      if vim.fn.executable('pwsh') == 1 then
+        return true
+      end
+      local candidates = {
+        query_app_path('HKCU'),
+        query_app_path('HKLM'),
+        vim.fs.joinpath(vim.env.ProgramFiles or '', 'PowerShell', '7', 'pwsh.exe'),
+        vim.fs.joinpath(vim.env.LOCALAPPDATA or '', 'Microsoft', 'WindowsApps', 'pwsh.exe'),
+        vim.fs.joinpath(vim.env.USERPROFILE or '', 'scoop', 'shims', 'pwsh.exe'),
+        vim.fs.joinpath(vim.env.ProgramData or '', 'chocolatey', 'bin', 'pwsh.exe'),
+      }
+      for _, exe in ipairs(candidates) do
+        if exe and exe ~= '' and vim.fn.executable(exe) == 1 then
+          local dir = vim.fs.dirname(exe)
+          vim.env.PATH = dir .. ';' .. (vim.env.PATH or '')
+          return vim.fn.executable('pwsh') == 1
+        end
+      end
+
+      return false
+    end
+    local is_pwsh = ensure_pwsh_in_path()
     -- PowerShellEditorServices https://github.com/PowerShell/PowerShellEditorServices
     -- SHENNANIGAN This setup is not the default behavior for neovim with default actions not working out of the box:
     -- :'<,'>:w !git<CR>
     -- :.!git<CR>
     -- https://stackoverflow.com/questions/2575545/vim-pipe-selected-text-to-shell-cmd-and-receive-output-on-vim-info-command-line
-    if vim.fn.executable 'pwsh.exe' == 1 then
-      vim.opt.shell = 'pwsh.exe'
-      vim.opt.shellcmdflag = '-NonInteractive -NoLogo -ExecutionPolicy RemoteSigned -Command '
-    else
-      vim.opt.shell = 'powershell.exe'
-      vim.opt.shellcmdflag =
-        '-NonInteractive -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8 '
+    -- previously i had -NonInteractive, not sure if that broke breaking bang commands (not executed via script)
+    -- vim.opt.shellredir = '2>&1 | Out-File -Encoding UTF8 %s'
+    -- vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s'
+    -- if vim.fn.executable 'pwsh.exe' == 1 then
+    --   vim.opt.shell = 'pwsh.exe'
+    --   vim.opt.shellcmdflag = '-NonInteractive -NoLogo -ExecutionPolicy RemoteSigned -Command '
+    -- else
+    --   vim.opt.shell = 'powershell.exe'
+    --   vim.opt.shellcmdflag =
+    --     '-NonInteractive -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; '
+    -- end
+
+    vim.o.shelltemp = false
+    vim.o.shell = is_pwsh and 'pwsh' or 'powershell'
+    vim.o.shellcmdflag = '-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command '
+      .. '[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();'
+      .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
+
+    if is_pwsh then
+      vim.o.shellcmdflag = vim.o.shellcmdflag .. "$PSStyle.OutputRendering = 'PlainText';"
+      vim.env.__SuppressAnsiEscapeSequences = '1'
     end
-    vim.opt.shellredir = '2>&1 | Out-File -Encoding UTF8 %s'
-    vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s'
-    vim.opt.shellquote = ''
-    vim.opt.shellxquote = ''
+
+    vim.o.shellpipe = '> %s 2>&1'
+    vim.o.shellquote = ''
+    vim.o.shellxquote = ''
+
   else
     vim.opt.shell = 'fish'
   end

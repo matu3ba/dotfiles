@@ -35,7 +35,7 @@ local handlers = {
 
     local cmd = payload.cmd
     if cmd == nil or cmd == '' then
-      cmd = vim.o.shell
+      cmd = { vim.o.shell }
     elseif type(cmd) ~= 'string' and type(cmd) ~= 'table' then
       return 1, 'error: Invalid "cmd" for ty="cmd".'
     end

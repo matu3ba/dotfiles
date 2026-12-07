@@ -32,6 +32,7 @@
 ====packages
 ====reproducibility
 ====bitdefender
+====high_cpu_usage
 
 ====msvc_location
 Get installation location of msvc c, c++ compiler and linker with batch file:
@@ -565,6 +566,8 @@ add flag -h
 
   restart pc
 psexec \\Remote "cmd.exe" "/c shutdown /f /r /t 60"
+  shutdown pc
+psexec \\Remote "cmd.exe" "/c shutdown /s /t 0"
   multiple cmds
 psexec \\Remote CMD "cmd1 & cmd2 & cmd 3"
   interactive cmd[s]
@@ -687,3 +690,72 @@ AdvancedThreatControl exclusions add folder=C:\dev\
 * changes of policy need GravityZone policy password from central GravityZone Control Center policy
 AntimalwareOnAccess exclusions list
 AdvancedThreatControl exclusions list
+
+====high_cpu_usage
+SHENANIGAN typeperf and Get-Counter use the Windows locale of the system for very common machine data reading
+SHENANIGAN Get-Counter old stuff called prozessor still exists, new one Prozessorinformationen is longer
+
+1 Task manager shows >3% idle cpu usage
+2 Windows process internals
+* admin> procexp64.exe
+3.1 WUDFHost.exe problems often related to ipfsrv.dll und dptf.dll with broken system configuration or broken service
+3.1.1. Intel(R) Innovation Platform Framework Manager (ACPI\INTC1042\IETM) hosts dptf.dll policy engine.
+3.1.2. Intel(R) Dynamic Tuning Technology Device Extension Component hosts ipfsrv service.
+3.2 Deactivate IPF manager and DTT Extension component (leaving active other processor manage parts)
+admin> Get-PnpDevice | Where-Object { $_.FriendlyName -match "Innovation Platform Framework Manager|Dynamic Tuning Technology Device Extension" -and $_.Status -eq "OK" } | Disable-PnpDevice -Confirm:$false
+admin> Start-Sleep -Seconds 2
+3.3 Check status
+admin> Get-Process WUDFHost -ErrorAction SilentlyContinue | Select-Object Id, CPU, WorkingSet64
+if manager active, also deactivate
+admin> Disable-PnpDevice -InstanceId "ACPI\INTC1042\IETM" -Confirm:$false
+3.5 Fallback activate on unwanted behavior
+admin> Get-PnpDevice | Where-Object { $_.FriendlyName -match "Dynamic Tuning|Innovation Platform" -and $_.Status -eq "Error" } | Enable-PnpDevice -Confirm:$false
+3.6 Check more status to make sure nothing broke
+admin> Get-CimInstance Win32_SystemDriver | Where-Object { $_.Name -match "esif|dptf|ipf" } | Select-Object Name, DisplayName, State, Status | Format-Table -AutoSize
+Expected only OK status:
+IpFilterDriver Filtertreiber für IP-Datenverkehr Stopped OK
+ipf_acpi       ipf_acpi                          Running OK
+ipf_cpu        ipf_cpu                           Running OK
+ipf_lf         ipf_lf                            Stopped OK
+admin> Get-PnpDevice | Where-Object { $_.FriendlyName -match "Dynamic Tuning|Innovation Platform" } | Select-Object Status, FriendlyName | Format-Table -AutoSize
+Expected line with status Error:
+..
+Error  Intel(R) Dynamic Tuning Technology Device Extension Component
+..
+admin> $p=Get-CimInstance Win32_PerfRawData_Counters_ProcessorInformation -F "Name='_Total'";sleep 20;$c=Get-CimInstance Win32_PerfRawData_Counters_ProcessorInformation -F "Name='_Total'";[math]::Round((1-($c.PercentProcessorTime-$p.PercentProcessorTime)/($c.Timestamp_Sys100NS-$p.Timestamp_Sys100NS))*100,2)
+Expected:
+1,5-2,5 on idle
+Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue | Select-Object InstanceName, @{Name="Temp_C";Expression={[math]::Round(($_.CurrentTemperature - 2732) / 10, 1)}} | Format-Table -AutoSize
+admin> (Get-Counter -ListSet "Prozessorinformationen").Paths
+admin> Get-Counter '\Prozessorinformationen(_Total)\Prozessorleistung (%)', '\Prozessorinformationen(_Total)\Prozessorzeit (%)' -SampleInterval 1 -MaxSamples 5
+
+admin>> Get-Counter '\Prozessorinformationen(_Total)\% Prozessorleistung', '\Prozessorinformationen(_Total)\Prozessorzeit (%)' -SampleInterval 1 -MaxSamples 20 | % {
+    [PSCustomObject]@{
+        Time        = $_.Timestamp.ToString('HH:mm:ss')
+        LeistungPct = [math]::Round($_.CounterSamples[0].CookedValue, 2)
+        ZeitPct     = [math]::Round($_.CounterSamples[1].CookedValue, 2)
+    }
+}
+Expected:
+Time     LeistungPct ZeitPct
+----     ----------- -------
+00:00:00       76,01    5,25
+00:00:01       71,64    3,72
+00:00:02       73,61    4,79
+00:00:03       72,71    8,79
+00:00:04       72,01    7,41
+00:00:05       75,24    2,33
+00:00:06       73,85    0,00
+00:00:07       72,57    0,00
+00:00:08       74,04   16,69
+00:00:09       74,38    0,00
+00:00:10       73,94   28,18
+00:00:11       90,88    0,00
+00:00:12       71,92    0,35
+00:00:13       78,19    3,92
+00:00:14       72,21    2,38
+00:00:15       74,46    1,84
+00:00:16       77,55    4,74
+00:00:17       79,76    4,23
+00:00:18       75,67    5,53
+00:00:19       76,44    2,55

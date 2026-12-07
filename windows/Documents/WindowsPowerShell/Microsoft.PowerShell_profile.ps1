@@ -19,6 +19,20 @@ $env:DOTNET_TELEMETRY_OPTOUT = $true
 # $PSDefaultParameterValues['*:Encoding'] = 'utf8'
 # Versions below powershell6+ require to change the system configuration. For
 # these cases, it is better to use git bash instead.
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[Console]::InputEncoding  = $utf8NoBom
+[Console]::OutputEncoding = $utf8NoBom
+$PSDefaultParameterValues['Out-File:Encoding'] = 'utf8'
+
+# non-zero exit codes from native executables trigger $ErrorActionPreference (about_Preference_Variables).
+# enables to get behavior: set -e
+# $PSNativeCommandUseErrorActionPreference = $true
+# SHENANIGAN usage forces explicit error handlig via
+# 1. try {} catch {} with $LASTEXITCODE
+# 2. Temporarily disable
+# 3. subshell script block & { $PSNativeCommandUseErrorActionPreference = $false; ... }
+
+# PSNativeCommandArgumentPassing 'Windows'/'Standard' (about_Parsing)
 
 # sane defaults
 # ENV POWERSHELL_CLI_TELEMETRY_OPTOUT=1 \

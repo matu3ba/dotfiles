@@ -12,6 +12,9 @@
 # $sw = [System.Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalHours -lt 1) { ~/bin/zig-0.15.2/zig build -Demit-exe=true -Doptimize=ReleaseSafe -p "$HOME\.local\"; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 300 }
 # $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\noctty.lnk"); $s.TargetPath = "$HOME\.local\bin\noctty.exe"; $s.IconLocation = "$HOME\.local\bin\noctty.ico"; $s.WorkingDirectory = "$HOME"; $s.Save()
 
+# https://murrtty.org/
+# * looks less sloppy
+
 # cd $HOME\my\noctty\
 # pwsh
 # . ~\dotfiles\templates\common.ps1
@@ -43,6 +46,11 @@ $env:DOTNET_TELEMETRY_OPTOUT = $true
 $EDITOR = "nvim"
 $env:Editor = "nvim"
 
+# pwsh has BOM-less UTF-8 as default, but not for the code page
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[Console]::InputEncoding  = $utf8NoBom
+[Console]::OutputEncoding = $utf8NoBom
+
 # sane wsl execution
 # >wsl echo (ENV HOME)
 # /home/user
@@ -63,17 +71,20 @@ function ENV {
 #     Write-Host "$Count <= 0 or no number"; return
 #   }
 
-#====Start-Process
-#====common_cli
-#====shortcuts
-#====aliases
-#====utils
-#====common_fns
-#====filter
-#====whereis
-#====setup
-#====problem_bootstrap_zig
-#====SHENANIGAN
+#=Start-Process
+#=common_cli
+#=shortcuts
+#=aliases
+#=utils
+#=common_fns
+#=filter
+#=grep
+#=whereis
+#=startup_time
+#=setup
+#=problem_bootstrap_zig
+#=problem_bootstrap_zig
+#=SHENANIGAN
 
 # sane defaults
 # ENV POWERSHELL_CLI_TELEMETRY_OPTOUT=1 \
@@ -84,7 +95,7 @@ function ENV {
 #         DOTNET_TELEMETRY_OPTOUT=1 \
 #         COMPlus_EnableDiagnostics=0
 
-#====Start-Process
+#=Start-Process
 # help Start-Process
 #Start-Process
 # [-FilePath] <string> [[-ArgumentList] <string[]>] [-Credential <pscredential>]
@@ -102,7 +113,7 @@ function ENV {
 # * no redirection has no contention
 #   - NoNewWindow=$false, WindowStyle="Hidden"
 
-#====common_cli
+#=common_cli
 # copy to clipboard including newline: pwd | clip
 # copy to clipboard no newline: pwd | Set-Clipboard
 # copy to mounted network shares does not work, must use UNC paths
@@ -161,7 +172,7 @@ function ENV {
 # https://learn.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022
 # & "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1"
 
-#====shortcuts
+#=shortcuts
 # within shell: Get-PSReadLineKeyHandler
 # https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/ise/keyboard-shortcuts-for-the-windows-powershell-ise?view=powershell-7.4
 # https://keycombiner.com/collections/powershell/
@@ -175,7 +186,7 @@ Set-PSReadlineKeyHandler -Chord "Ctrl+u" -Function RevertLine
 # # if ($env:WT_SESSION)
 # }
 
-#====aliases
+#=aliases
 New-Alias -Name .. -Value CdUp -Force -Option AllScope
 New-Alias -Name ... -Value CdUp2 -Force -Option AllScope
 New-Alias -Name .... -Value CdUp3 -Force -Option AllScope
@@ -228,7 +239,7 @@ New-Alias -Name zcrel -Value ZigCrossRelease -Force -Option AllScope
 # New-Alias -Name zbrel -Value ZigBuildRelease -Force -Option AllScope
 # New-Alias -Name zrel -Value ZigRelease -Force -Option AllScope
 
-#====utils
+#=utils
 function HasGit { & git rev-parse --is-inside-work-tree }
 function GitCommitSha { & git rev-parse HEAD }
 # (0 ok, 1 not)
@@ -303,7 +314,7 @@ function GitStashPop { & git stash pop $args }
 function GitStashPush { & git stash push $args }
 function GitStatus { & git status $args }
 function start-sshagent { if ($(Get-Service ssh-agent).Status -ne "Running") { & Start-Service ssh-agent; Write-Host "started ssh-agent" } }
-#====common_fns
+#=common_fns
 function ListDense { & Get-ChildItem $args -Force | Format-Wide Name -AutoSize }
 function NvimCmd { & nvim $args }
 function MakeWorkTree {
@@ -365,13 +376,14 @@ function MakePath {
 function ZigCrossBuildRelease { & ..\..\zig-bootstrap\master\out-win\host\bin\zig.exe build -p rel --search-prefix "..\..\zig-bootstrap\master\out-win\x86_64-windows-gnu-native" -Dstatic-llvm -Doptimize=ReleaseSafe --zig-lib-dir lib }
 function ZigCrossDebug { & ..\master\rel\zig.exe build -p deb --search-prefix "..\..\zig-bootstrap\master\out-win\x86_64-windows-gnu-native" -Dstatic-llvm -Doptimize=Debug --zig-lib-dir lib }
 function ZigCrossRelease { & ..\master\rel\zig.exe build -p rel --search-prefix "..\..\zig-bootstrap\master\out-win\x86_64-windows-gnu-native" -Dstatic-llvm -Doptimize=ReleaseSafe --zig-lib-dir lib }
+function ZigClean { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .\.zig-cache, .\zig-cache, .\zig-out, "$env:LOCALAPPDATA\zig" }
 
-#====filter
+#=filter
 filter fgrep($keyword) { if ( ($_ | Out-String) -like “*$keyword*”) { $_ } }
 filter fsed($before,$after) { %{$_ -replace $before,$after} }
 filter xargs { & $args[0] ($args[1..$args.length] + $_) }
 
-#====grep
+#=grep
 # grep lines with LIVE and write them back to file
 # Get-Content file.txt | Select-String 'LIVE' | Set-Content file.txt
 # Get-Content file.txt | Where-Object { $_ -match 'LIVE' } | Set-Content file.txt
@@ -379,7 +391,7 @@ filter xargs { & $args[0] ($args[1..$args.length] + $_) }
 # compare two files
 # compare-object (get-content one.txt) (get-content two.txt)
 
-#====whereis
+#=whereis
 # gcm pwsh.exe
 # where pwsh.exe
 # search for dlls:
@@ -399,7 +411,7 @@ filter xargs { & $args[0] ($args[1..$args.length] + $_) }
 # debug runtime files for deploying along application
 # C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Redist\MSVC\14.40.33807\debug_nonredist\x64\Microsoft.VC143.DebugCRT
 
-#====startup_time
+#=startup_time
 # https://learn.microsoft.com/en-us/powershell/scripting/dev-cross-plat/performance/startup-performance?view=powershell-7.6
 # https://github.com/PowerShell/PowerShell/issues/10983
 # Get-Module -ListAvailable
@@ -418,7 +430,7 @@ filter xargs { & $args[0] ($args[1..$args.length] + $_) }
 # Write-Host "$(Get-Date -Format 'HH:mm:ss.fff') | Profile: Step X"
 # isolated network (CRL checks on startup): pwsh.exe -noninteractive
 
-#====setup
+#=setup
 
 Import-Module posh-git
 Invoke-Expression (& { (zoxide init powershell | Out-String) })
@@ -432,16 +444,18 @@ Invoke-Expression (& { (zoxide init powershell | Out-String) })
 
 # shutdown
 # /r restart, /s shutdown, /a/ abort shutdown, /c "comment"
+# /t pending_time|clock_time
 # wmic os where Primary='TRUE' reboot
 # remote
 # PsShutdown.exe -u username -p password \\Remotecomputer
 # -t 15:30
 # -r restart
+# cmd.exe /c shutdown /s /t 0
 
 # idea commands from https://www.windows-commandline.com/
 # ideally winrm
 
-#====problem_bootstrap_zig
+#=problem_bootstrap_zig
 # cmake .. -G "Ninja" -DCMAKE_PREFIX_PATH="../../zig-bootstrap/master/out-win/host/" -DCMAKE_BUILD_TYPE=Release -DZIG_STATIC=ON -DZIG_STATIC_ZSTD=OFF -DZIG_TARGET_TRIPLE="x86_64-windows"
 # cmake .. -G "Ninja" -DCMAKE_PREFIX_PATH="../../zig-bootstrap/master/out-win/host/" -DCMAKE_BUILD_TYPE=Release -DZIG_STATIC=ON -DZIG_STATIC_ZSTD=OFF -DZIG_TARGET_TRIPLE="x86_64-windows" -DZIG_TARGET_MCPU=baseline
 # cmake .. -G "Ninja" -DCMAKE_PREFIX_PATH="../../zig-bootstrap/master/out-win/host/" -DCMAKE_BUILD_TYPE=Release -DZIG_STATIC=ON -DZIG_STATIC_ZSTD=OFF -DZIG_TARGET_TRIPLE="x86_64-windows-gnu"
@@ -467,7 +481,7 @@ Invoke-Expression (& { (zoxide init powershell | Out-String) })
 # function ZigBuildRelease { &  .\buildrel\stage3\bin\zig build -p rel -Doptimize=ReleaseSafe --search-prefix "..\..\zig-bootstrap\master\out-win\x86_64-windows-gnu-native" --zig-lib-dir lib -Dstatic-llvm }
 # function ZigRelease { &  ..\master\rel\bin\zig build -p rel -Doptimize=ReleaseSafe --search-prefix "..\..\zig-bootstrap\master\out-win\x86_64-windows-gnu-native" --zig-lib-dir lib -Dstatic-llvm }
 
-#====SHENANIGAN
+#=SHENANIGAN
 # SHENANIGAN zig
 # Get-VSSetupInstance | Select-VSSetupInstance -Latest -Require Microsoft.VisualStudio.Component.VC.Tools.x86.x64
 # SHENANIGAN vswhere more reliable than dedicated api https://gitlab.kitware.com/cmake/cmake/-/issues/19241

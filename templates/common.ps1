@@ -166,6 +166,22 @@ function usage_variables() {
 # subst D: /d
 # subst D: $HOME\somedir
 
+#======streams
+# Stream# 	Name       	Equivalent / Cmdlet
+# 1       	Success    	stdout / Write-Output (default for > and >>)
+# 2       	Error      	stderr / Write-Error
+# 3       	Warning    	Write-Warning
+# 4       	Verbose    	Write-Verbose
+# 5       	Debug      	Write-Debug
+# 6       	Information	Write-Information / Write-Host
+# *       	All        	Redirects streams 1 through 6 together (*> file.txt)
+
+# command *> output.txt
+# command *>> output.txt
+# command 1> output.txt
+# command *>&1 | tee output.txt
+# fd -e csproj | tee -Variable projects | grep test1
+
 #====file_watcher
 # https://superuser.com/questions/226828/how-to-monitor-a-folder-and-trigger-a-command-line-action-when-a-file-is-created
 # https://powershell.one/tricks/filesystem/filesystemwatcher
@@ -768,6 +784,9 @@ function parseVersion {
 # $handle = $proc.Handle # cache proc.Handle to fix ExitCode to work correctly
 # $proc.WaitForExit() # prevent msbuild not being terminated due to subprocess
 
+# * Compare-Object is very slow
+# * Compare-Object compares the files as UTF-8 with lossy decoding fallback!
+# * Compare-Object does not return an error exit code on differences!!
 function sane_BinaryDiff {
   param(
     [string] $src_file,
@@ -1126,7 +1145,7 @@ function okish_msbuild_find() {
 }
 
 ## Starts latest Visual Studio with optional arguments
-function start_latest_vs() {
+function Start-LatestVisualStudio() {
   param(
     [string[]]$Arguments = @()
   )
