@@ -7,8 +7,12 @@
     "library": [
       "$VIMRUNTIME",
       {
-      "path": "~/.local/share/nvim-master/lazy",
-      "ignoreDir": ["test", "tests", "spec"]
+        "path": "~/.local/share/nvim-master/lazy",
+        "ignoreDir": ["test", "tests", "spec"]
+      },
+      {
+        "path": "~/my/project.nvim",
+        "ignoreDir": ["test", "tests", "spec"]
       }
     ]
   },

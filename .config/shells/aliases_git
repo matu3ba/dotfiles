@@ -204,10 +204,15 @@ alias gshn='git --no-pager show --name-only'
 #   merge = refs/heads/master
 
 #=git_repo_config_cli
-# git config push.default simple
-# git config branch.main.remote upstream
-# git config branch.main.pullRemote upstream
-# git config branch.main.pushRemote downstream
+## fetch/merge
+### git branch --set-upstream-to=remote/branch [optional_branch]
+### git config branch.main.remote upstream
+### git config branch.main.merge refs/heads/main
+## push
+### git config push.default simple
+### git config branch.main.pushRemote downstream
+## invalid
+### git config --unset branch.main.pullRemote
 
 # setup
 # function setup-git-remotes
@@ -246,6 +251,7 @@ alias gshn='git --no-pager show --name-only'
 # git config gpg.format ssh
 # git config user.signingkey ~/.ssh/key.pub
 # git cat-file -p HEAD
+# git cat-file -p upstream/master:README.md
 
 # speed up slow search with
 # git config --global fetch.writeCommitGraph true
@@ -719,6 +725,76 @@ alias gsu='git submodule update'
 #local branch = branch1, git switch branch2 && git reset --hard branch1
 #git update-ref refs/heads/branch2 refs/heads/branch1
 #better use git branch -f three C2
+
+# git update-ref vs (git branch -f / git reset) to
+# 1 have atomic cas on branch git update-ref refs/heads/main <new-sha> <old-sha>
+# 2 edit non-branch refs (stuff besides refs/heads/* like .git/refs/notes/* backups, notes etc
+# 3 move currently checked-out branch without touching working tree or index (no wipe of work dir etc)
+
+# git symbolic-ref HEAD vs (git switch / git checkout)
+# 1 to reset branch commit pointer while keeping working files as uncommitted change
+# * move 3 files onto main >git symbolic-ref HEAD refs/heads/main
+# 2 keep stuff in history for commit >git symbolic-ref HEAD refs/heads/clean-history
+# 3 fix corrupted HEAD >git symbolic-ref HEAD refs/heads/main
+
+# git merge-tree --write-tree branchA branch
+#   Computes a full merge without touching your working directory or index. It
+#   outputs a tree SHA if clean, or conflict details if not—great for checking
+#   whether upstream/main will merge cleanly into your branch before actually doing it.
+
+# git rev-list --left-right --count HEAD...upstream/main
+#   exact ahead/behind count
+
+# git write-tree / git commit-tree
+#  create commits purely in the object database (for example, auto-committing
+#  snapshots or logs to a separate refs/heads/logs branch while you keep coding
+#  on main undisturbed
+
+# git diff-tree --no-commit-id --name-only -r --root HEAD
+
+# git check-ref-format --branch "my/new-branch"
+
+# git attributes checks
+# git check-ignore -v path/to/ignored_file
+# git check-attr -a path/to/file
+
+# search origin of line edits (-w to ignore whitespace changes)
+# -C from other files modified in same commit
+# -C -C Also search the file that created the current file in the commit where it was created.
+# -C -C -C Search all files in all commits across history for where those lines originally came from.
+# git blame -w -C -C -C -L 10,45 lua/project/l1_proj.lua
+
+# detect renames if 50% of file changed
+# git diff-tree -r -M50% -C --find-copies-harder --summary <commit-sha>
+
+# find commit that changed number of occurences of string
+# git log -S "l1_proj" --oneline --stat
+
+# find commits where any added or removed diff line matches regex
+# git log -G "local function .*proj" -p
+
+# integrity check (like any unix filesystem)
+# git fsck --full --lost-found
+
+# git log is git rev-list under hood; filtering same patch-id even if commit hashes differ
+# git rev-list --left-right --cherry-pick main...feature
+
+# generate SHA-1 hash from commit content vi patch-id
+# git show <commit> | git patch-id --stable
+
+#===ci
+# Build commits completely out-of-band
+# GIT_INDEX_FILE=/tmp/tmp-index git read-tree upstream/main
+# GIT_INDEX_FILE=/tmp/tmp-index git update-index --add --cacheinfo 100644,<blob-sha>,path/to/file
+# TREE=$(GIT_INDEX_FILE=/tmp/tmp-index git write-tree)
+# COMMIT=$(git commit-tree "$TREE" -p upstream/main -m "Automated background commit")
+# git update-ref refs/heads/auto-branch "$COMMIT"
+
+# Inject arbitrary data straight into .git/objects
+# echo "hello world" | git hash-object -w --stdin
+
+# Build tree objects directly from text
+# printf "100644 blob %s\tREADME.md\n" "$BLOB_SHA" | git mktree
 
 #=practice
 #https://matklad.github.io/2026/05/18/always-be-blaming.html

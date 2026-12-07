@@ -321,6 +321,8 @@ return {
   -- git clone https://github.com/jake-stewart/jfind && cd jfind && cmake -S . -B build && cd build && make -j$(nproc) && sudo make install
   -- ctrl-e, ctrl-a, ctrl-w, ctrl-f, ctrl-b for editing navigation, ctrl-p and ctrl-n for history.
 
+  { 'matu3ba/project.nvim', branch = 'main', lazy = true, dev = true },
+
   --==finder
   -- solution: use replacement with lower latency and higher throughput
   -- minimal and opinionated, not a lot integrations

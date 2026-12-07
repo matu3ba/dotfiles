@@ -576,7 +576,7 @@ https://buttondown.email/hillelwayne/archive/nondeterminism-in-formal-specificat
   * https://github.com/binsec/binsec unclear trade-offs of symbolic execution
 - 26. definitions of memory safety is omitting wanted use cases, which renders it semi-useless
   * good links for tooling https://memorysafety.openssf.org/memory-safety-continuum/
-- 27. discussion with goodchild on (fundamental) compiler shortcomings regarding synchronization primitives and core idea of
+- 27.1 discussion with goodchild on (fundamental) compiler shortcomings regarding synchronization primitives and core idea of
   expressing Consistency Models without constrains/relations based on graphical input/call-site information
   Q: naive questions:
   are atomics just a hack for expressing memory relations, which are just graphs?
@@ -592,6 +592,18 @@ https://buttondown.email/hillelwayne/archive/nondeterminism-in-formal-specificat
   A2: Maybe a dumb primitive is "good enough" and external solver/bespoke tool can provide reordering information to compiler
   after user has fuzzed etc memory reordings for desired use cases
   see solver-aided programming language Rosette https://emina.github.io/rosette/
+  27.2 Way too long thinking about the problem and coming to a conclusion for optimizing compilers I got towards
+       Afair i did not tell you about sync semantic trade-offs and why its hard to essential unviable to replace c atomics for now.
+       I swear that I had a writeup, but i cant find it. it boils down to
+  * 1. abstract tla+ (what the hw vendors use together with other things) providing no time dependencies, so you have to reverse timing (and the vendor for sure will not provide those);
+       I'm unsure how accurate the tla+ model would be wrt timing reproduction and/or what moving parts must be modeled or abstracted.
+  TLA+ desribes all possible graphes, whereas (regular) optimizing compilers want to analyze specific dependency edge relations.
+  * 2. internal cpu bus timings vary depending on distributed system state, protocol, used microcode, possible hw hickups on complex stuff etc;
+       assembly writers can likely tell stories on instruction timings (drift)
+  * 3. regular optimizing compilers are for fastish turnaround times, superoptimizers/hardware designish approach with constrain based synthesis will not be accepted
+  * 4. tracking all those things infeasible, so solution requires sane abstractions of time (over indirections) and physical space (from mixed logical=>physical address computation) multiplexing
+  * 5. build/config system for this wont work without formal foundations (without hw info), so best we can do is plugging superoptimizer/(semi-automatic/manually) time-measured assembly blocks to
+       optimizing compiler.
 - 28. Local system bus/IPC interfaces/system challenges
   * 1. CIA
   * 2. (re-)identification

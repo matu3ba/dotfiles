@@ -72,6 +72,7 @@
 #1 systemctl --user status dbus-broker.service
 #2 systemctl --user restart dbus-broker.service
 #3 reapply config. it should return without error.
+#4 sudo systemd restart home-manager-user.service
 
 # nixos-rebuild switch problems:
 # build logs: --print-build-logs, activation logs: add -L
@@ -474,11 +475,19 @@
                       stateVersion = "25.11";
 
                       file = {
-                        "./.config/" = {
+                        # ".config" = {
+                        #   source = lib.cleanSourceWith {
+                        #     src = ./.config;
+                        #     filter = path: _type: baseNameOf path != "nvim";
+                        #   };
+                        #   recursive = true;
+                        # };
+                        # ".config/nvim".source = config.lib.file.mkOutOfStoreSymlink "/home/user/dotfiles/.config/nvim";
+                        ".config" = {
                           source = ./.config;
                           recursive = true;
                         };
-                        "./.bashrc".source = ./.bashrc;
+                        ".bashrc".source = ./.bashrc;
                       };
 
                       sessionVariables = {

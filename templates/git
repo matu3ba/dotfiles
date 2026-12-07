@@ -253,6 +253,9 @@ git for-each-ref --merged=master --sort=authorname --format='%(authorname), %(co
 git for-each-ref --no-merged=master --sort=authorname --format='%(authorname) | %(committerdate:short) | %(refname:short) | TODO' refs/remotes/downstream
 git push downstream --delete BRANCH
 
+====list branch changes
+git for-each-ref --format='%(align:15,left)%(refname:short)%(end) <- %(align:20,left)%(upstream:short)%(end) | -> %(align:20,left)%(push:short)%(end) (%(committerdate:relative))' refs/heads/
+
 ==commit_parsing
 Get parent commit
 git cat-file -p COMMIT

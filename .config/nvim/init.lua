@@ -55,6 +55,10 @@ else
   local lazy_opts = {
     rocks = { enabled = false },
     lockfile = vim.fn.expand '~/dotfiles/.config/nvim/lazy-lock.json',
+    dev = {
+      path = '~/my',
+      fallback = true,
+    },
   }
   require('lazy').setup('my_plugins', lazy_opts)
   -- Portable CI, focus on Linux (mostly ssh + load balancing setup)
@@ -105,9 +109,8 @@ else
   -- idea https://super-cress-98d.notion.site/Run-zig-test-in-neovim-cde72b0634b449bc815211c6ca1032a4
   -- idea keybindings for sending to terminal to gdb
 
+  require('project.l4_keys').setup()
   require 'my_utils'
-  -- require 'my_buf'
-  require('buf5_keys').setup()
   require 'my_multidiag'
 
   require 'my_telesc' -- more flexible

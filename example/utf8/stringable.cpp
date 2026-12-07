@@ -82,6 +82,7 @@ int32_t test_string_construction() {
 #include <io.h>
 
 struct SWString {
+  [[maybe_unused]]
   operator std::wstring();
 };
 

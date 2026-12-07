@@ -44,7 +44,7 @@ for dfPath in $dotfilePaths; do
   printf "\n"
 done
 
-if test -e ~/.local/nvim-master/bin/nvim; then
+if test -e ~/.local/nvim-master/bin/nvim && ! test -L ~/.config/nvim-master; then
   ln -s ~/.config/nvim ~/.config/nvim-master
 fi
 
