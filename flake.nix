@@ -112,9 +112,9 @@
   description = "Smallish NixOS-WSL flake";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-wsl.url = "github:nix-community/NixOS-WSL";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     # zig-flake.url = "github:silversquirl/zig-flake"; # simpler flake only fetching binary releases
     zig2nix.url = "github:Cloudef/zig2nix"; # more powerful flake
