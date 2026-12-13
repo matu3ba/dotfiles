@@ -58,6 +58,22 @@ end
 
 local _ = reference
 
+local function table_access()
+  -- SHENANIGAN unpack is inconsistently depending on where you use it
+  -- in { unpack(table1) } it behaves expected, but with multiple values in table
+  -- it only selects the first value, ie { unpack(table1), bruh1, bruh2 } is weird
+
+  -- bin = { "wsl.exe", "wslpath" }
+  -- flag = "-w"
+  -- p = "some_path"
+  -- local cmd = vim.list_extend(bin, { flag, p }) -- correct
+  -- local r = vim.system(cmd, { text = true }):wait()
+
+  -- local r = vim.system({ unpack(bin), flag, p }, { text = true }):wait() -- broken
+end
+
+local _ = table_access
+
 --=access_local_vars
 local M = {}
 
