@@ -22,6 +22,27 @@ wmic process list
 # it around IIS or your file system with URL rewriting.
 # Trace in otlp httpcontext tracer collects URL after IIS processing.
 
+# get all website paths from config file
+# ([xml](Get-Content "C:\Windows\System32\inetsrv\config\applicationHost.config")).configuration.'system.applicationHost'.sites.site | ForEach-Object { $s=$_.name; $_.application | Select-Object @{N="Site";E={$s}}, path, @{N="PhysicalPath";E={$_.virtualDirectory.physicalPath}} }
+
+# obtain opentelemetry diagnostics
+# 1. D:\logfiles\OTEL_DIAGNOSTICS\OTEL_DIAGNOSTICS.json
+# 1.1. add to C:\Windows\System32\inetsrv for logs of all websites apps #[1]
+# 1.2. add into Web.config dirs for logs of specific website apps
+# 2. ca 10-15s waiting für logs
+# 3. remove OTEL_DIAGNOSTICS.json
+# refernce
+# [1] https://github.com/open-telemetry/opentelemetry-dotnet/issues/1714
+# > cat OTEL_DIAGNOSTICS.json
+# {
+#   "LogDirectory": "D:\\logfiles\\OTEL_DIAGNOSTICS",
+#   "FileSize": 32768,
+#   "LogLevel": "Informational",
+#   "FormatMessage": "true"
+# }
+# * creates 32MB Datei initialized with NULL, so use special program like zig
+# * use flow, notepad++ is known to hang
+
 #dump IIS services
 # %SYSTEMROOT%\System32\inetsrv\config
 # C:\Windows\System32\inetsrv\config

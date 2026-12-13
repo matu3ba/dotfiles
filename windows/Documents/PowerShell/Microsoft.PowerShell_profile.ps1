@@ -313,6 +313,8 @@ function GitShowRemote { & git remote show roigin $args }
 function GitStashPop { & git stash pop $args }
 function GitStashPush { & git stash push $args }
 function GitStatus { & git status $args }
+function GitBackUpBranch { & git update-ref refs/heads/rm37073_logstraces_bak ((git stash create) ?? (git rev-parse HEAD)) }
+function GitCleanGitignoredFiles { & git clean -fdX }
 function start-sshagent { if ($(Get-Service ssh-agent).Status -ne "Running") { & Start-Service ssh-agent; Write-Host "started ssh-agent" } }
 #=common_fns
 function ListDense { & Get-ChildItem $args -Force | Format-Wide Name -AutoSize }
@@ -531,6 +533,8 @@ Invoke-Expression (& { (zoxide init powershell | Out-String) })
 # $UserName = "$env:USERDOMAINNAME\$env:USERNAME"
 #
 #fd -uu 'search_entry' | Where-Object { $_ -match "item1|item2|item3|item3"}
+# {} is expanded into empty space, so we need to provide fd a string instead
+#fd -e ps1 -x rg 'gui' '{}'
 
 function startProcessRedirect {
   $pinfo = New-Object System.Diagnostics.ProcessStartInfo
