@@ -1,0 +1,46 @@
+0. Limitations & Restrictions (Physical & Organizational)
+   Options to make product work reliable/safe/secure enough limit effets
+   or demand system integration.
+   This especially applies to building hardware and mean that hardware
+   companies or companies in regulated or other high stakes areas are typically
+   forced to build good working/quality stuff.
+   Other counter-measures are structuring company incentives to run the long
+   game instead of quick cash out.
+
+1. Software Engineering & Abstraction Laws
+• Conway’s Law. System interfaces mirror the communication boundaries of the
+  organizations that build them; unified semantics cannot survive across
+  boundaries maintained by separate, independent teams.
+• Hyrum’s Law. With enough consumers, every observable quirk of an
+  implementation—including accidental timing, memory layout, and undocumented
+  side effects—becomes a de facto contract that freezes internal cleanup.
+• The Law of Leaky Abstractions (Spolsky). Every non-trivial abstraction
+  eventually leaks underlying hardware, OS, or timing mechanics, forcing upper
+  layers to couple to lower-level implementation details.
+• Lehman’s Second Law (Software Entropy). As a system evolves, its structural
+  complexity inevitably increases unless continuous energy is spent refactoring
+  it—causing clean semantic boundaries to degrade into clutter over time.
+• Postel’s Law (The Robustness Principle). Being liberal in what inputs/quirks
+  a layer accepts encourages upstream producers to emit sloppy, under-specified
+  behavior, permanently eroding strict semantic contracts.
+• Gall’s Law. A complex system that works invariably evolved from a simple
+  system that worked; trying to impose a grand unified semantic framework
+  top-down across complex legacy layers fails every time.
+
+
+2. Organizational & Game-Theoretic Laws
+• Multipolar Traps (Moloch / Tragedy of the Commons). When independent teams
+  optimize for local velocity, taking an untyped shortcut across an interface
+  yields immediate private gain while externalizing long-term debugging costs
+  onto everyone else.
+• The Principal-Agent / Split-Incentive Problem. The person who pays the
+  upfront cost to specify and maintain strict semantic schemas (the library or
+  kernel author) is rarely the person who suffers the downstream cross-layer
+  debugging pain.
+• Hyperbolic Discounting. Engineering organizations systematically overvalue
+  immediate feature delivery today and undervalue avoided tail-latency
+  debugging hours months later, starving cross-layer standardization of
+  funding.
+
+=> debug framework, meaning execution semantis can not be unified unless controlled
+by same organization via spec/implementation.

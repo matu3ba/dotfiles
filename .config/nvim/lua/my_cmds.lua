@@ -35,6 +35,7 @@
 --==Globals
 local api = vim.api
 local utils = require 'my_utils'
+local pc_api = require 'pathconv.l1_api'
 local home
 if utils.is_windows == true then
   home = os.getenv 'HOMEPATH'
@@ -417,114 +418,6 @@ local setCursorInfo = function(path, line, column)
   setPlusAnd0Register(str)
 end
 
-local function get_bin()
-  if vim.fn.has 'win32' == 1 then
-    return { 'wsl.exe', 'wslpath' }
-  elseif vim.fn.has 'win32unix' == 1 then
-    return vim.fn.executable 'wslpath' == 1 and { 'wslpath' }
-      or vim.fn.executable 'wsl.exe' == 1 and { 'wsl.exe', 'wslpath' }
-      or { 'cygpath' }
-  elseif vim.fn.has 'wsl' == 1 then
-    return { 'wslpath' }
-  end
-  return nil
-end
-
--- https://projectzero.google/2016/02/the-definitive-guide-on-win32-to-nt.html
--- https://fekir.info/post/windows-paths-what-a-mess/#_windows-does-not-support-paths-with-did-i-really-test-them
-local function wslpath(flag, p)
-  if not p or p == '' then return nil end
-  local bin = get_bin()
-  if not bin then return nil end
-
-  -- If calling wsl.exe from MSYS2/Cygwin and `p` is an MSYS path (/c/Users/...),
-  -- convert it to a Windows path first so wslpath understands it.
-  if vim.fn.has 'win32unix' == 1 and bin[1] == 'wsl.exe' and p:match '^/' then
-    local cyg = vim.system({ 'cygpath', '-w', p }, { text = true }):wait()
-    if cyg.code == 0 and cyg.stdout ~= '' then
-      p = cyg.stdout:gsub('[\r\n]+$', '')
-    end
-  end
-
-  local cmd = vim.list_extend(bin, { flag, p })
-  local r = vim.system(cmd, { text = true }):wait()
-  return (r.code == 0 and r.stdout ~= '') and (r.stdout:gsub('[\r\n]+$', '')) or nil
-end
-
--- toPathU: Any path -> Unix / WSL format (/mnt/c/Users/u/f)
---   * Assumes WSL/wslpath exists; handles DOS, WSL, MSYS, and UNC paths natively.
---   * C:\Users\u\f, C:/Users/u/f     -> /mnt/c/Users/u/f
---   * /mnt/c/Users/u/f               -> /mnt/c/Users/u/f
---   * /c/Users/u/f                   -> /mnt/c/Users/u/f
---   * /home/u/f                      -> /home/u/f
---   * \\wsl.localhost\<Distro>\home  -> /home
---   * \\server\share\f               -> /mnt/wsl/... or UNC mount (via wslpath -u)
-local function toPathU(p)
-  if not p or p == '' then return '' end
-  local drive, rest = p:match('^([a-zA-Z]):[\\/](.*)')
-  if not drive then
-    drive, rest = p:match('^/([a-zA-Z])/(.*)')
-  end
-  if drive then
-    return rest == '' and ('/mnt/' .. drive:lower()) or ('/mnt/' .. drive:lower() .. '/' .. rest:gsub('\\', '/'))
-  end
-  if p:match('^//') then
-    p = p:gsub('/', '\\')
-  elseif p:match('^/[^/]') then
-    return p
-  end
-  return wslpath('-u', p) or 'wslpath not found or failed'
-end
-
--- toPathM: Any path -> MSYS2 / Git Bash format (/c/Users/u/f)
---   * Standalone (never calls wslpath; works on pure Windows + Git Bash).
---   * C:\Users\u\f, C:/Users/u/f     -> /c/Users/u/f
---   * DEV:\foo                       -> /dev/foo
---   * /mnt/c/Users/u/f               -> /c/Users/u/f
---   * /c/Users/u/f, /home/u/f        -> /c/Users/u/f, /home/u/f
---   * \\server\share\f               -> //server/share/f
-local function toPathM(p)
-  local u = p:gsub('\\', '/'):gsub('^/mnt/', '/')
-  return (u:gsub('^([^/:]+):', function(d) return '/' .. d:lower() end))
-end
-
--- toPathW: Any path -> Win32 backslash format (C:\Users\u\f) xor UNC path
---   0. Basic UNC (\\ip\... or \\server\...) -> preserved as \\server\...
---   2. Strip /mnt prefix -> /c/...
---   3. MSYS /c/... or /dev/... -> C:\... or DEV:\...
---   3. Try wslpath -w (handles /mnt/c/..., /home/...)
---   4. Otherwise -> keep as DOS path with backslashes
-local function toPathW(p)
-  if not p or p == '' then return '' end
-  -- 0. UNC path, so convert '/' to '\'
-  if p:match('^[/\\][/\\]') then
-    return (p:gsub('/', '\\'))
-  end
-
-  -- 1. Already Windows drive path (C:/... or C:\...): normalize slashes
-  if p:match('^[A-Za-z]:[/\\]') then
-    return (p:gsub('/', '\\'))
-  end
-  -- 2. MSYS2/Git Bash drive path (/c/Users/...): convert directly without wslpath
-  local drive, rest = p:match('^/([A-Za-z])/(.*)$')
-  if drive and not p:match('^/mnt/') then
-    return drive:upper() .. ':\\' .. rest:gsub('/', '\\')
-  end
-
-  -- 3. WSL / Unix / UNC path (/mnt/c/..., /home/..., \\wsl.localhost\...): use wslpath -w
-  local out = wslpath('-w', p)
-  if out then return out end
-
-  -- 4. probably Windows path, possibly normalized to '/'
-  return (p:gsub('/', '\\'))
-end
-
--- toPathN: Any path -> Win32 forward-slash format (C:/Users/u/f)
---   * Same as toPathW, with / separators.
-local function toPathN(p)
-  return (toPathW(p):gsub('\\', '/'))
-end
-
 -- stylua: ignore start
 -- copy cwd into register 0 and '+' register
 -- idea FWrel to provide in git readable format
@@ -534,18 +427,18 @@ if has_oil then
   assert(has_myoil)
 
   add_cmd('ODabs', function() setPlusAnd0Register(oil.get_current_dir()) end, {})
-  add_cmd('ODabsM', function() setPlusAnd0Register(toPathM(oil.get_current_dir())) end, {})
-  add_cmd('ODabsN', function() setPlusAnd0Register(toPathN(oil.get_current_dir())) end, {})
-  add_cmd('ODabsU', function() setPlusAnd0Register(toPathU(oil.get_current_dir())) end, {})
-  add_cmd('ODabsW', function() setPlusAnd0Register(toPathW(oil.get_current_dir())) end, {})
+  add_cmd('ODabsM', function() setPlusAnd0Register(pc_api.toPathM(oil.get_current_dir())) end, {})
+  add_cmd('ODabsN', function() setPlusAnd0Register(pc_api.toPathN(oil.get_current_dir())) end, {})
+  add_cmd('ODabsU', function() setPlusAnd0Register(pc_api.toPathU(oil.get_current_dir())) end, {})
+  add_cmd('ODabsW', function() setPlusAnd0Register(pc_api.toPathW(oil.get_current_dir())) end, {})
 
   add_cmd('ODrel', function() setPlusAnd0Register(utils.pathNormRelOnCwd(oil.get_current_dir())) end, {})
 
   add_cmd('OFabs', function() setPlusAnd0Register(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name) end, {})
-  add_cmd('OFabsM', function() setPlusAnd0Register(toPathM(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
-  add_cmd('OFabsN', function() setPlusAnd0Register(toPathN(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
-  add_cmd('OFabsU', function() setPlusAnd0Register(toPathU(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
-  add_cmd('OFabsW', function() setPlusAnd0Register(toPathW(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
+  add_cmd('OFabsM', function() setPlusAnd0Register(pc_api.toPathM(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
+  add_cmd('OFabsN', function() setPlusAnd0Register(pc_api.toPathN(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
+  add_cmd('OFabsU', function() setPlusAnd0Register(pc_api.toPathU(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
+  add_cmd('OFabsW', function() setPlusAnd0Register(pc_api.toPathW(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
 
   add_cmd('OFrel', function() setPlusAnd0Register(utils.pathNormRelOnCwd(oil.get_current_dir() .. oil.get_cursor_entry().parsed_name)) end, {})
 
@@ -563,16 +456,16 @@ end
 
 -- only support basic cases, not crazy edge ones, because lua and neovim has nothing for that yet
 add_cmd('Fabs', function() setPlusAnd0Register(api.nvim_buf_get_name(0)) end, {})
-add_cmd('FabsM', function() setPlusAnd0Register(toPathM(vim.api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsN', function() setPlusAnd0Register(toPathN(vim.api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsU', function() setPlusAnd0Register(toPathU(vim.api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsW', function() setPlusAnd0Register(toPathW(vim.api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsM', function() setPlusAnd0Register(pc_api.toPathM(vim.api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsN', function() setPlusAnd0Register(pc_api.toPathN(vim.api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsU', function() setPlusAnd0Register(pc_api.toPathU(vim.api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsW', function() setPlusAnd0Register(pc_api.toPathW(vim.api.nvim_buf_get_name(0))) end, {})
 
 add_cmd('FabsDir', function() setPlusAnd0Register(vim.fs.dirname(api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsDirM', function() setPlusAnd0Register(toPathM(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
-add_cmd('FabsDirN', function() setPlusAnd0Register(toPathN(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
-add_cmd('FabsDirU', function() setPlusAnd0Register(toPathU(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
-add_cmd('FabsDirW', function() setPlusAnd0Register(toPathW(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
+add_cmd('FabsDirM', function() setPlusAnd0Register(pc_api.toPathM(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
+add_cmd('FabsDirN', function() setPlusAnd0Register(pc_api.toPathN(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
+add_cmd('FabsDirU', function() setPlusAnd0Register(pc_api.toPathU(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
+add_cmd('FabsDirW', function() setPlusAnd0Register(pc_api.toPathW(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})
 
 -- Functions with suffix U and W do not do special case handling or validation.
 add_cmd('Frel', function() setPlusAnd0Register(utils.pathNormRelOnCwd(api.nvim_buf_get_name(0))) end, {})

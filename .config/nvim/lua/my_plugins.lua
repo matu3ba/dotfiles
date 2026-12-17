@@ -322,6 +322,7 @@ return {
   -- ctrl-e, ctrl-a, ctrl-w, ctrl-f, ctrl-b for editing navigation, ctrl-p and ctrl-n for history.
 
   { 'matu3ba/project.nvim', branch = 'main', lazy = true, dev = true },
+  { 'matu3ba/pathconv.nvim', branch = 'main', lazy = true, dev = true },
 
   --==finder
   -- solution: use replacement with lower latency and higher throughput

@@ -57,6 +57,7 @@ function MoveUnpackedNeovim {
   Write-Output "bin\cat.exe $pwd"
   # MoveNvimItem $unzip_target $target_path 'bin\cat.exe' $pwd
   MoveNvimItem $unzip_target $target_path 'bin\dbghelp.dll' $pwd
+  MoveNvimItem $unzip_target $target_path 'bin\ghostty-vt.dll' $pwd
   MoveNvimItem $unzip_target $target_path 'bin\lua51.dll' $pwd
   MoveNvimItem $unzip_target $target_path 'bin\nvim.exe' $pwd
   MoveNvimItem $unzip_target $target_path 'bin\nvim.pdb' $pwd
@@ -109,6 +110,7 @@ Write-Output "Deleting old Neovim instance.."
 if (!(Test-Path "$HOME\.local\bin\")) { New-Item -Path "$HOME\.local\bin\" -ItemType Directory }
 # IfExistDelFile "$HOME\.local\bin\cat.exe" $PWD
 IfExistDelFile "$HOME\.local\bin\dbghelp.dll" $PWD
+IfExistDelFile "$HOME\.local\bin\ghostty-vt.dll" $PWD
 IfExistDelFile "$HOME\.local\bin\lua51.dll" $PWD
 IfExistDelFile "$HOME\.local\bin\nvim.exe" $PWD
 IfExistDelFile "$HOME\.local\bin\nvim.pdb" $PWD

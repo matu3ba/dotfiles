@@ -11,10 +11,10 @@
 
 -- No convention in neovim how to do debug logs, log redirection etc.
 local is_debug = os.getenv 'DEBUG' == '1' or os.getenv 'NVIM_LOG_LEVEL' == 'debug'
-local home = vim.env.HOME
+local home = vim.fs.normalize(vim.uv.os_homedir())
 assert(home, '❌ FAIL: could not find $HOME')
 local want_dir = vim.fs.joinpath(home, 'dotfiles')
-local current_dir = vim.uv.cwd()
+local current_dir = vim.fs.normalize(vim.uv.cwd())
 assert(want_dir == current_dir, string.format("❌ FAIL: current_dir: '%s', wanted_dir: '%s'", current_dir, want_dir))
 local lua_dir = vim.fs.joinpath(want_dir, '.config', 'nvim', 'lua')
 local path_pattern = vim.fs.joinpath(lua_dir, '?.lua')
@@ -71,8 +71,8 @@ local function run_ut_shift(text, start_b, end_b, dir, mode)
   return res
 end
 
-local function run_ut_tests()
-  debug_print 'run_ut_tests..'
+local function run_shift_tests()
+  debug_print 'run_shift_tests..'
 
   -- ASCII Tests (shifting inside strings)
   assert_eq('adbce', run_ut_shift('abcde', 2, 4, 'right', 'wraparound'), 'ASCII R Wrap')
@@ -84,11 +84,11 @@ local function run_ut_tests()
   assert_eq('🔥🚀', run_ut_shift('🚀🔥', 1, 8, 'right', 'wraparound'), 'UTF8 R Wrap')
   assert_eq(' 🚀', run_ut_shift('🚀🔥', 1, 8, 'right', 'saturation'), 'UTF8 R Sat')
 
-  debug_print 'run_ut_tests done'
+  debug_print 'run_shift_tests done'
 end
 
 --=tests_exec
-run_ut_tests()
+run_shift_tests()
 
 --=tests_result
 if failures > 0 then

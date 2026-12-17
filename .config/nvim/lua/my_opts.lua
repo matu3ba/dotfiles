@@ -176,24 +176,8 @@ local function load_options()
 
       return false
     end
-    local is_pwsh = ensure_pwsh_in_path()
     -- PowerShellEditorServices https://github.com/PowerShell/PowerShellEditorServices
-    -- SHENNANIGAN This setup is not the default behavior for neovim with default actions not working out of the box:
-    -- :'<,'>:w !git<CR>
-    -- :.!git<CR>
-    -- https://stackoverflow.com/questions/2575545/vim-pipe-selected-text-to-shell-cmd-and-receive-output-on-vim-info-command-line
-    -- previously i had -NonInteractive, not sure if that broke breaking bang commands (not executed via script)
-    -- vim.opt.shellredir = '2>&1 | Out-File -Encoding UTF8 %s'
-    -- vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s'
-    -- if vim.fn.executable 'pwsh.exe' == 1 then
-    --   vim.opt.shell = 'pwsh.exe'
-    --   vim.opt.shellcmdflag = '-NonInteractive -NoLogo -ExecutionPolicy RemoteSigned -Command '
-    -- else
-    --   vim.opt.shell = 'powershell.exe'
-    --   vim.opt.shellcmdflag =
-    --     '-NonInteractive -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; '
-    -- end
-
+    local is_pwsh = ensure_pwsh_in_path()
     vim.o.shelltemp = false
     vim.o.shell = is_pwsh and 'pwsh' or 'powershell'
     vim.opt.shellcmdflag = '-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command '
