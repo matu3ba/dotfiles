@@ -34,8 +34,8 @@
 
 --==Globals
 local api = vim.api
-local utils = require 'my_utils'
 local pc_api = require 'pathconv.l1_api'
+local utils = require 'my_utils'
 local home
 if utils.is_windows == true then
   home = os.getenv 'HOMEPATH'
@@ -456,10 +456,10 @@ end
 
 -- only support basic cases, not crazy edge ones, because lua and neovim has nothing for that yet
 add_cmd('Fabs', function() setPlusAnd0Register(api.nvim_buf_get_name(0)) end, {})
-add_cmd('FabsM', function() setPlusAnd0Register(pc_api.toPathM(vim.api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsN', function() setPlusAnd0Register(pc_api.toPathN(vim.api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsU', function() setPlusAnd0Register(pc_api.toPathU(vim.api.nvim_buf_get_name(0))) end, {})
-add_cmd('FabsW', function() setPlusAnd0Register(pc_api.toPathW(vim.api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsM', function() setPlusAnd0Register(pc_api.toPathM(api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsN', function() setPlusAnd0Register(pc_api.toPathN(api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsU', function() setPlusAnd0Register(pc_api.toPathU(api.nvim_buf_get_name(0))) end, {})
+add_cmd('FabsW', function() setPlusAnd0Register(pc_api.toPathW(api.nvim_buf_get_name(0))) end, {})
 
 add_cmd('FabsDir', function() setPlusAnd0Register(vim.fs.dirname(api.nvim_buf_get_name(0))) end, {})
 add_cmd('FabsDirM', function() setPlusAnd0Register(pc_api.toPathM(vim.fs.dirname(api.nvim_buf_get_name(0)))) end, {})

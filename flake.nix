@@ -207,7 +207,7 @@
           fish
           jq
           neovim
-          (texlive.combined.scheme-basic.withPackages (
+          (texliveBasic.withPackages ( # or texliveSmall
             ps: with ps; [
               parskip
               enumitem

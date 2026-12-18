@@ -1,3 +1,7 @@
+=use_case_overview_and_alternatives
+=nginx_container_repl
+
+=use_case_overview_and_alternatives
 nginx
 * 20260627 80% deployment
 * 20+ years old
@@ -58,3 +62,6 @@ Caddy
 
 Practical speaking API gateways are monoliths with different names and load
 balancers traffic-related logic.
+
+=nginx_container_repl_and_test_repl
+see ./templates/distributed_systems/nginx/nginx_repl/README.md

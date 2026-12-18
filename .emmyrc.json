@@ -13,6 +13,10 @@
       {
         "path": "~/my/project.nvim",
         "ignoreDir": ["test", "tests", "spec"]
+      },
+      {
+        "path": "~/my/pathconv.nvim",
+        "ignoreDir": ["test", "tests", "spec"]
       }
     ]
   },

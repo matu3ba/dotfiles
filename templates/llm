@@ -13,6 +13,11 @@ https://github.com/Swival
 * https://00f.net/2026/04/13/swival-ai-agent/
 * no bullshit any model agent
 
+https://zml.ai/llmd/
+https://zml.ai/posts/llmd/
+* docker run -p 8000:8000 --shm-size=256GB --gpus=all -e HF_TOKEN -it zmlai/llmd:cuda --model=hf://Qwen/Qwen3-8B
+* think of privacy concerns
+
 https://github.com/brakmic/SKPlayground
 https://www.gilesthomas.com/2025/12/llm-from-scratch-28-training-a-base-model-from-scratch
 

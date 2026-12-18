@@ -12,7 +12,6 @@
 -- No convention in neovim how to do debug logs, log redirection etc.
 local is_debug = os.getenv 'DEBUG' == '1' or os.getenv 'NVIM_LOG_LEVEL' == 'debug'
 local home = vim.fs.normalize(vim.uv.os_homedir())
-assert(home, '❌ FAIL: could not find $HOME')
 local want_dir = vim.fs.joinpath(home, 'dotfiles')
 local current_dir = vim.fs.normalize(vim.uv.cwd())
 assert(want_dir == current_dir, string.format("❌ FAIL: current_dir: '%s', wanted_dir: '%s'", current_dir, want_dir))

@@ -145,6 +145,20 @@ end
 -- https://emmylua.github.io/annotation.html
 -- https://github.com/LuaLS/lua-language-server/issues/980
 
+---@param cmd string|string[]
+M.luals_nochain = function(cmd)
+  -- SHENANIGAN emmylua/luals can not see through chained type construction, must use if else
+  -- local data = type(cmd) == 'table' and table.concat(cmd, '\n') or cmd
+  local data ---@type string
+  if type(cmd) == 'string' then
+    data = cmd
+  else
+    data = table.concat(cmd, '\n')
+  end
+  if data == '' then return true, nil end
+  local _has_trailing_nl = data:match '\r?\n$' ~= nil
+end
+
 -- local uv = vim.uv
 -- local fd = uv.fs_open("example.txt", "r", 438)
 -- if fd then

@@ -14,6 +14,16 @@
 and misc
 
 ====theory
+A language from my understanding means
+1. configuration system (simplicity, maintainability etc)
+2. build system (constrains, composability, etc)
+3. runtime semantics (caching, sync, memory, etc)
+4. static+dynamic analysis for each component and layer (basically debugging)
+5. for behavior spec+fixing (restricted by complexity + coordination problems of game theory).
+Basically a language can be thoughts as system bootstrap and system lifecycle
+and can be thought as tightly or loosely integrated into sub-languages.
+Languages are therefore abstraction concepts for systems.
+
 see also section ====computing_models
 * synchronization (XMM general model, XC20 model for C as candidates)
 * Integer arithmetic, Modular arithmetic, Saturation arithmetic
