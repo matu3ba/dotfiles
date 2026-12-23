@@ -165,7 +165,7 @@ podman machine start 2>/dev/null || systemctl --user start podman
 9. There is no overview/excellent guide on virtualization in NixOS, which would have saved
    me significant time instead of slowly asking LLMs answer by answer. Further, I would
    expect from a excellent virtualization environment to have a mode to detect such
-   problems, but neither docker or podman offer such functionality.
+   problems, but neither docker nor podman offer such functionality.
    Maybe, once file systems are moved to user space, better tools will be made.
    Update: Docker and podman have a bad build (cwd-dependent, very limited,
    error prone), deploy (no concept), execution (configuration translation
@@ -255,6 +255,11 @@ podman machine start 2>/dev/null || systemctl --user start podman
   - I am unaware of a collection of all shell workarounds.
 * Nix does not model isolation/sandboxing (not even in hermetic builds), so
   various workarounds may be needed.
+* There is no "quick `nix develop`" allowing full `nix develop` features,
+  so for the meantime I hacked my own via `nix print-dev-env > .dev-env.sh`,
+  `bash -c 'source .dev-env.sh && exec fish'` and
+  `bash -c 'source .dev-env.sh && exec "$@"' _ $argv` to get ~20ms load time of
+  `nix develop` environments.
 
 14. Essential workflows sorted roughly from less to more isolation. Nix only
     has (fully) hermetic and sandboxed builds, iff installed accordingly.

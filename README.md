@@ -4,7 +4,7 @@ Most relevant commands with config dependencies
 * `all commands except for flake.nix ($HOME, ~/dotfiles)`
 * `symlinkInstall.sh (ignorefiles, .gitignore)`
 * `flake.nix (./.config/, ./.bashrc)`
-* `nix configs (nixos/configuration.nix, nixos/hardware-configuration.nix)`
+* `nix configs (nix/nixos/configuration.nix, nix/nixos/hardware-configuration.nix)`
 * `fileOverwrite.ps1 (win_src_dest)`
 
 Commands with explanation

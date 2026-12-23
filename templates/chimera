@@ -185,12 +185,28 @@ idea
   - change cache location by symlinking /etc/apk/cache to desired location
 
 =network
+==troubleshooting
+MOZ_PROFILER_STARTUP=1 \
+MOZ_PROFILER_STARTUP_ENTRIES=2000000 \
+MOZ_PROFILER_STARTUP_FILTERS="GeckoMain,Socket Thread,DNS Resolver" \
+MOZ_PROFILER_STARTUP_FEATURES="nostacksampling,mainthreadio" \
+MOZ_PROFILER_SHUTDOWN="/tmp/moz_diag/profile.json" \
+MOZ_LOG="timestamp,nsHostResolver:3,nsSocketTransport:2,pipnss:3" \
+MOZ_LOG_PROFILER=1 \
+firefox --new-instance
+
+
+firejail --join=$(pgrep -n firejail) cat /etc/resolv.conf
+firejail --join=$(pgrep -n firejail) ip -br a
+firejail --join=$(pgrep -n firejail) ip neigh
+doas tail -n 500 /var/log/messages
+doas dmesg | grep -E "wlp5s0|deauthenticat|disassociat|link state" | tail -n 15
 ==wifi
 ===iwd (non-default)
 apk add iwd iwd-dinit
 
-dinitctl disable networkmanaager
-dinitctl stop networkmanaager
+dinitctl disable networkmanager
+dinitctl stop networkmanager
 dinitctl enable iwd
 /etc/iwd/main.conf
 [General]
@@ -215,16 +231,58 @@ security of iwctl bad, since SSID may exist multiple times with iwctl unifying t
 example with repeater setup (secondary device with same SSID and different BSSID)
 > doas iw dev wlp5s0 scan
 
-===networkmanaager (default)
+===networkmanager (default)
 apk add iwd nmcli
 
 dinitctl disable dhcpcd
 dinitctl disable iwd
-dinitctl enable networkmanaager
-dinitctl start networkmanaager
+dinitctl enable networkmanager
+dinitctl start networkmanager
 nmcli device wifi list
 nmcli device wifi connect SSID --ask
 ping -c 3 chimera-linux.org
+
+====faq_wifi_problems
+doas dinitctl status networkmanager
+doas grep -i "networkmanager" /var/log/messages | tail -n 500
+=====Disable Wifi Power Management
+cat /etc/NetworkManager/NetworkManager.conf
+[main]
+plugins=keyfile
+ls /etc/NetworkManager/conf.d/
+>doas sh -c 'cat << EOF > /etc/NetworkManager/conf.d/disable-powersave.conf
+               [connection]
+               wifi.powersave = 2
+               EOF'
+>cat /etc/NetworkManager/conf.d/disable-powersave.conf
+[connection]
+wifi.powersave = 2
+doas nmcli general reload conf
+NetworkManager --print-config
+>doas nano /etc/NetworkManager/conf.d/00-mac-randomization.conf
+=====Identify and Reload the Wi-Fi Kernel Module
+lspci -k | grep -A 3 -i network
+doas modprobe -r iwlwifi
+doas modprobe iwlwifi
+=====Add other backend (not less featured wpa_supplicant)
+doas apk add iwd
+doas dinitctl stop iwd
+doas dinitctl disable iwd
+doas sh -c 'cat << EOF > /etc/NetworkManager/conf.d/wifi-backend.conf
+[device]
+wifi.backend=iwd
+EOF'
+doas nmcli general reload conf
+doas dinitctl restart networkmanager
+NetworkManager --print-config | grep -A 2 "\[device\]"
+=====Turn Off MAC Address Randomization
+/etc/NetworkManager/conf.d/00-mac-randomization.conf
+[device]
+wifi.scan-rand-mac-address=no
+[connection]
+wifi.cloned-mac-address=preserve
+ethernet.cloned-mac-address=preserve
+doas dinitctl restart networkmanager
 
 ==cable
 dinitctl enable dhcpcd
@@ -235,6 +293,23 @@ static ip_address=192.168.1.XX/24
 static routers=192.168.1.1
 static domain_name_servers=DNS1 DNS2
 * check via ip a
+
+=mail
+nss may get out of sync compared to thunderbird
+post-quantum security workaround for now
+PROFILE_DIR=$(find ~/.thunderbird -maxdepth 1 -type d -name "*.default*" | head -n 1)
+cat << 'EOF' >> "$PROFILE_DIR/user.js"
+user_pref("security.tls.enable_mlkem768", false);
+user_pref("security.tls.enable_kyber", false);
+EOF
+MOZ_LOG="SMTP:5,IMAP:5,nsSocketTransport:5,pipnss:5" MOZ_LOG_FILE=/tmp/tb.log thunderbird &
+==nss_sync_test
+python3 -c 'import ctypes,socket,sys;n,s,p=ctypes.CDLL("libnss3.so"),ctypes.CDLL("libssl3.so"),ctypes.CDLL("libnspr4.so");n.NSS_NoDB_Init(None);sk=socket.create_connection(("smtp.mailbox.org",465),5);p.PR_ImportTCPSocket.restype=s.SSL_ImportFD.restype=ctypes.c_void_p;s.SSL_ImportFD.argtypes=[ctypes.c_void_p]*2;fd=s.SSL_ImportFD(None,p.PR_ImportTCPSocket(sk.fileno()));s.SSL_SetURL.argtypes=s.SSL_ForceHandshake.argtypes=[ctypes.c_void_p];s.SSL_SetURL(fd,b"smtp.mailbox.org");g=(ctypes.c_int*1)(0x11ec);s.SSL_NamedGroupConfig.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_int),ctypes.c_uint];s.SSL_NamedGroupConfig(fd,g,1);s.SSL_ResetHandshake.argtypes=[ctypes.c_void_p,ctypes.c_int];s.SSL_ResetHandshake(fd,0);p.PR_GetError.restype=ctypes.c_int;r=s.SSL_ForceHandshake(fd);print("OK" if r==0 else f"ERR:{p.PR_GetError()}");sys.exit(r!=0)'
+0x11EC X25519MLKEM768 https://www.rfc-editor.org/info/rfc10024/
+RR:-8179 is SEC_ERROR_UNKNOWN_ISSUER
+
+doas apk add nss-progs
+printf "QUIT\r\n" | tstclnt -h smtp.mailbox.org -p 465 -V tls1.3:tls1.3 -I X25519MLKEM768 >/dev/null 2>&1 && echo "OK" || echo "BROKEN"
 
 =plasma
 balooctl6 disable

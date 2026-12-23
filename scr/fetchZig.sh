@@ -24,7 +24,7 @@ case "$ZIGVERSION" in
 esac
 test -x "$OUTDIR/zig" && exit 0
 test -x "./minisign" || { echo "Error: Need minisign at ./minisign" >&2; exit 1; }
-# curl -fsSL https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz | tar -xz --strip-components=2 "minisign-linux/$(uname -m)/minisign"
+# curl -fsSL https://github.com/jedisct1/minisign/releases/download/2.0.1/minisign-2.0.1-linux.tar.gz | tar -xz --strip-components=2 "minisign-linux/$(uname -m)/minisign"
 
 for cmd in curl jq sha256sum tar; do
     command -v "$cmd" >/dev/null || { echo "Error: $cmd is required" >&2; exit 1; }
