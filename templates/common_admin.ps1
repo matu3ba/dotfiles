@@ -10,6 +10,7 @@
 #==drivers
 #==snapshots_and_restore
 #==sql
+#==search
 
 #==process_list
 get-process
@@ -105,6 +106,28 @@ Import-Module Webadministration
 Get-Website
 Get-WebBinding
 (Get-WebBinding).bindingInformation
+
+# get IIS files with version
+Get-WebApplication | ForEach-Object {
+    $path = [System.Environment]::ExpandEnvironmentVariables($_.PhysicalPath)
+    $webConfig = Join-Path $path "web.config"
+    $fw = if (Test-Path $webConfig) { ([xml](Get-Content $webConfig)).configuration.'system.web'.compilation.targetFramework }
+    $dll = Get-ChildItem "$path\bin\*.dll" -Exclude "System.*","Microsoft.*","Newtonsoft.*" -ErrorAction SilentlyContinue | Select-Object -First 1
+
+    [PSCustomObject]@{
+        Site      = $_.ItemXPath -replace ".*@name='([^']+)'.*", '$1'
+        AppPath   = $_.Path
+        AppPool   = $_.ApplicationPool
+        Framework = if ($fw) { ".NET $fw" } else { "Check AppPool" }
+        AppVer    = $dll.VersionInfo.ProductVersion
+    }
+} | Format-Table -AutoSize
+
+# get IIS website physical paths
+Get-WebApplication | ForEach-Object {
+    $path = [System.Environment]::ExpandEnvironmentVariables($_.PhysicalPath)
+    Write-Output $path
+}
 
 # list autostart
 # https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys
@@ -455,3 +478,89 @@ sql administration
 https://dbatools.io/
 * https://github.com/dataplat/dbatools
 sc config MSSQLSERVER start= demand
+
+#==search
+# findstr.exe, cmd.exe or robocopy.exe are never broken on Windows unless CVEs pop up
+
+# System.Buffers.SearchValues
+
+findstr -sl "search" "D:\logs\*.log"
+Measure-Command { [IO.Directory]::EnumerateFiles("D:\logs\", "ServiceName.log.txt", "AllDirectories") | ForEach-Object { [IO.File]::ReadLines($_) | Select-String -SimpleMatch "39a983618fb2e8b97faf6c028c72a748" } }
+
+#===findstr
+# 1990 code in maintenance code based on qgrep (ascii)
+# "modern" slower replacement: Select-String/program
+# /s subdirs, /l literal byte-by-byte (instead of regex), /c explicit search string,
+# "D:\logs\*.log" prevents 8,191-byte redirected-stdin line limit
+# redirect instead of waiting for slow console hosts
+findstr /s /n /l /c:"35282cca315bc380d0e8874caae470f5" "D:\logs\*.log" > matches.txt
+
+#===grep
+git bash> grep -rnF --include="*.log" "35282cca315bc380d0e8874caae470f5" /d/logs/
+& "C:\Program Files\Git\usr\bin\grep.exe" -rnF --include="*.log" "35282cca315bc380d0e8874caae470f5" "D:\logs"
+
+#===simple slowish utf16
+Get-ChildItem "D:\logs" -Filter *.log -Recurse -File | Select-String -Pattern "35282cca315bc380d0e8874caae470f5" -SimpleMatch
+
+[IO.Directory]::EnumerateFiles("D:\logs\", "ServiceName.log.txt", "AllDirectories") | ForEach-Object { [IO.File]::ReadLines($_) | Select-String -SimpleMatch "39a983618fb2e8b97faf6c028c72a748" }
+
+foreach ($f in [IO.Directory]::EnumerateFiles("D:\logs", "*.log", "AllDirectories")) {
+    $n = 0
+    foreach ($line in [IO.File]::ReadLines($f)) {
+        $n++
+        if ($line.IndexOf("search", [StringComparison]::Ordinal) -ge 0) { "${f}:${n}:$line" }
+    }
+}
+
+#===powershell (5.1)
+target = "35282cca315bc380d0e8874caae470f5"
+$bufferSize = 262144 # 256 KB
+
+foreach ($f in [IO.Directory]::EnumerateFiles("D:\logs", "*.log", "AllDirectories")) {
+    $fs = [IO.FileStream]::new($f, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite, 1, [IO.FileOptions]::SequentialScan)
+    $sr = [IO.StreamReader]::new($fs, [Text.Encoding]::UTF8, $true, $bufferSize)
+    try {
+        $n = 0
+        while ($null -ne ($line = $sr.ReadLine())) {
+            $n++
+            if ($line.IndexOf($target, [StringComparison]::Ordinal) -ge 0) {
+                [string]::Concat($f, ":", $n, ":", $line)
+            }
+        }
+    }
+    finally {
+        $sr.Dispose()
+        $fs.Dispose()
+    }
+}
+
+#===pwsh
+$target = "35282cca315bc380d0e8874caae470f5"
+$bufferSize = 262144 # 256 KB
+
+$enumOpts = [IO.EnumerationOptions]::new()
+$enumOpts.RecurseSubdirectories = $true
+$enumOpts.IgnoreInaccessible = $true
+
+$streamOpts = [IO.FileStreamOptions]::new()
+$streamOpts.Mode = [IO.FileMode]::Open
+$streamOpts.Access = [IO.FileAccess]::Read
+$streamOpts.Share = [IO.FileShare]::ReadWrite
+$streamOpts.BufferSize = 0
+$streamOpts.Options = [IO.FileOptions]::SequentialScan
+
+foreach ($f in [IO.Directory]::EnumerateFiles("D:\logs", "*.log", $enumOpts)) {
+    $sr = [IO.StreamReader]::new($f, [Text.Encoding]::UTF8, $true, $bufferSize, $streamOpts)
+    try {
+        $n = 0
+        while ($null -ne ($line = $sr.ReadLine())) {
+            $n++
+            if ($line.Contains($target, [StringComparison]::Ordinal)) {
+                [string]::Concat($f, ":", $n, ":", $line)
+            }
+        }
+    }
+    finally {
+        $sr.Dispose()
+    }
+}

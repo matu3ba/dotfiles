@@ -1,0 +1,15 @@
+generating vimdoc (doc/*.txt) from LuaCATS with 2 standard tools
+* 1. mini.doc (Pure Lua, zero external dependencies)
+  - 1.1. Structure plugin dir with lua/PLUGNAME/ and empty doc/ dir.
+  - 1.2 Run
+```sh
+nvim --headless --noplugin -u NONE -c "set rtp+=.,/path/to/mini.doc" -c "lua require('mini.doc').generate({'lua/PLUGNAME/file1.lua', ..}, 'doc/PLUGNAME.txt')" -c "q"
+```
+  - 1.3. Index tags, so :help pathconv works via `:helptags doc/`
+* 2. lemmy-help (CLI Rust binary, ideal for CI / GitHub Actions)
+  - 2.1. Install lemmy-help (cargo install lemmy-help).
+  - 2.2. Generate help files
+```sh
+lemmy-help lua/PLUGNAME/file1.lua > doc/PLUGNAME.txt
+```
+  - 2.3 Index tags, so :help pathconv works via `:helptags doc/`

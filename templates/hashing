@@ -21,3 +21,5 @@ approximate filters.
 "Optimal Bounds for Open Addressing Without Reordering"
 * open-addressed hash table without reordering optimal bound
 * unclear practical influence
+
+https://martin.ankerl.com/2019/04/01/hashmap-benchmarks-01-overview/

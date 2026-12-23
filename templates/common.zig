@@ -17,6 +17,7 @@ const process = std.process;
 //=formatting
 //=keywords
 //=builtins
+//=std_module
 
 // Exclusive Options for handling resource R
 // 1. Either R is acquired and released in main
@@ -953,6 +954,16 @@ test "@hasDecl" {
 // @workGroupId @workGroupSize @workItemId
 // 24*5+3 => 123 builtins; async maybe gets
 //   @asyncFrame @asyncInit @asyncResume @asyncSuspend
+
+//=std_module
+// zig std module rationale
+// * generally, if something can be written once, perfectly, and then be completed
+//   forever, it's a good candidate for std as long as it is reasonable or ubiquitous.
+//   - This is why most crypto belongs in std, including md5 which is unreasonable
+//     (e.g. insecure) but ubiquitous (one might still need to use it regardless).
+//   - this is why math foundational data structures are good candidates for std.
+//   - another way to put it is that code with high danger of churn should be
+//     pushed out of std and into the wider ecosystem
 
 // cpu model detection as of 0.14.0-dev.3388+e0a955afb
 //           | freestanding | Linux | Darwin  | Windows  | Wasi

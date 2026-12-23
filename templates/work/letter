@@ -1,0 +1,54 @@
+writing
+* only front-side
+* top left sender + address
+* top right stamps/franking
+* bottom right recipient + address
+DIN B4 (official standard size: 250 × 353 mm)
+
+DIN B4 (250 × 353 mm); max size limit for Maxibrief Germany (max. 353 × 250 × 50 mm, <= 1,000 g)
+DIN C4 (229 × 324 mm)
+
+contract format
+|<------------------- 229 mm ------------------->|
++------------------------------------------------+  ---
+|  Absender:                          +-------+  |   ^
+|  Max Mustermann                     | PORTO |  |   | 40 mm
+|  Musterstraße 1                     |   /   |  |   | (Top zone)
+|  12345 Musterstadt                  | MARKE |  |   v
+|                                     +-------+  |  ---
+|                                                |   ^
+|                                                |   |
+|                                                |   |
+|                                                |   |
+|                                                |   |
+|                                                |   |
+|                                                |   | 324 mm
+|                                                |   |
+|                                                |   |
+|                                                |   |
+|                             Empfänger:         |   |
+|                             Kanzlei & Partner  |   |
+|                             Vertragsabteilung  |   |
+|                             Hauptstraße 100    |   |
+|                             10115 Berlin       |   |
+|                                                |   |
+|  [ >= 15 mm margin on left, right, bottom ]    |   v
++------------------------------------------------+  ---
+
+Christmas Card Envelope: DIN C6 (114 × 162 mm)
+
+|<----------------------- 162 mm ----------------------->|
++--------------------------------------------------------+  ---
+|  Absender:                                  +-------+  |   ^
+|  Max Mustermann                             | PORTO |  |   |
+|  Musterstraße 1                             |   /   |  |   |
+|  12345 Musterstadt                          | MARKE |  |   |
+|                                             +-------+  |   |
+|                                                        |   | 114 mm
+|      *   .   *              Empfänger:                 |   |
+|         /_\                 Erika Musterfrau           |   |
+|        /___\                Beispielweg 42             |   |
+|         |_|                 54321 Beispielhausen       |   |
+|                                                        |   |
+|  [ >= 15 mm bottom margin: keep completely blank ]     |   v
++--------------------------------------------------------+  ---
